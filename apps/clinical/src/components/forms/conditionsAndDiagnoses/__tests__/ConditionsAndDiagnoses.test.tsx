@@ -1048,9 +1048,7 @@ describe('ConditionsAndDiagnoses', () => {
       const user = userEvent.setup();
       renderComponent([], [], mockConcepts);
 
-      const searchBox = screen.getByPlaceholderText(
-        'Search diagnoses to add',
-      );
+      const searchBox = screen.getByPlaceholderText('Search diagnoses to add');
 
       // Type to open dropdown
       await user.type(searchBox, 'hyper');

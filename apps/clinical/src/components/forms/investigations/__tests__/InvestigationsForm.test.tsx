@@ -188,9 +188,7 @@ describe('InvestigationsForm', () => {
     test('renders form with title and search combobox', () => {
       render(<InvestigationsForm />, { wrapper: createWrapper() });
 
-      expect(
-        screen.getByText('Tests and procedures'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Tests and procedures')).toBeInTheDocument();
       const combobox = screen.getByRole('combobox');
       expect(combobox).toBeInTheDocument();
       expect(combobox).toHaveAttribute(
