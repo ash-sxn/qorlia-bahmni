@@ -189,7 +189,7 @@ describe('InvestigationsForm', () => {
       render(<InvestigationsForm />, { wrapper: createWrapper() });
 
       expect(
-        screen.getByText('Order Investigations/Procedures'),
+        screen.getByText('Tests and procedures'),
       ).toBeInTheDocument();
       const combobox = screen.getByRole('combobox');
       expect(combobox).toBeInTheDocument();
@@ -199,11 +199,11 @@ describe('InvestigationsForm', () => {
       );
       expect(combobox).toHaveAttribute(
         'placeholder',
-        'Search to add Investigation/Procedure',
+        'Search tests and procedures to add',
       );
       expect(combobox).toHaveAttribute(
         'aria-label',
-        'Search for investigations/procedures',
+        'Search tests and procedures',
       );
     });
   });
@@ -1043,7 +1043,7 @@ describe('InvestigationsForm', () => {
       render(<InvestigationsForm />, { wrapper: createWrapper() });
 
       const searchBox = screen.getByRole('combobox', {
-        name: /search for investigations/i,
+        name: /search tests and procedures/i,
       });
 
       // Type to open dropdown

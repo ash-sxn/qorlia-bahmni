@@ -444,31 +444,31 @@ describe('ConditionsAndDiagnoses', () => {
 
     test('should render the component with default state', () => {
       renderComponent();
-      expect(screen.getByText('Conditions and Diagnoses')).toBeInTheDocument();
+      expect(screen.getByText('Diagnoses and conditions')).toBeInTheDocument();
       expect(
-        screen.getByPlaceholderText('Search to add new Diagnosis'),
+        screen.getByPlaceholderText('Search diagnoses to add'),
       ).toBeInTheDocument();
     });
 
     test('should not render selected diagnoses section when no diagnoses are selected', () => {
       renderComponent([], mockConditionEntries);
-      expect(screen.queryByText('Added Diagnoses')).not.toBeInTheDocument();
+      expect(screen.queryByText('Added diagnoses')).not.toBeInTheDocument();
     });
 
     test('should render selected diagnoses section when diagnoses are present', () => {
       renderComponent(mockDiagnosisEntries);
-      expect(screen.getByText('Added Diagnoses')).toBeInTheDocument();
+      expect(screen.getByText('Added diagnoses')).toBeInTheDocument();
       expect(screen.getByText('Hypertension')).toBeInTheDocument();
     });
 
     test('should not render conditions section when no conditions are selected', () => {
       renderComponent(mockDiagnosisEntries, []);
-      expect(screen.queryByText('Added Conditions')).not.toBeInTheDocument();
+      expect(screen.queryByText('Added conditions')).not.toBeInTheDocument();
     });
 
     test('should render conditions section when conditions are present', () => {
       renderComponent([], mockConditionEntries);
-      expect(screen.getByText('Added Conditions')).toBeInTheDocument();
+      expect(screen.getByText('Added conditions')).toBeInTheDocument();
       expect(screen.getByText('Chronic Hypertension')).toBeInTheDocument();
       expect(screen.getByText('Type 2 Diabetes')).toBeInTheDocument();
     });
@@ -476,10 +476,10 @@ describe('ConditionsAndDiagnoses', () => {
     test('should render both diagnoses and conditions sections when both have data', () => {
       renderComponent(mockDiagnosisEntries, mockConditionEntries);
 
-      expect(screen.getByText('Added Diagnoses')).toBeInTheDocument();
+      expect(screen.getByText('Added diagnoses')).toBeInTheDocument();
       expect(screen.getByText('Hypertension')).toBeInTheDocument();
 
-      expect(screen.getByText('Added Conditions')).toBeInTheDocument();
+      expect(screen.getByText('Added conditions')).toBeInTheDocument();
       expect(screen.getByText('Chronic Hypertension')).toBeInTheDocument();
       expect(screen.getByText('Type 2 Diabetes')).toBeInTheDocument();
     });
@@ -495,7 +495,7 @@ describe('ConditionsAndDiagnoses', () => {
       );
 
       expect(screen.getByText('Hypertension')).toBeInTheDocument();
-      expect(screen.getByText('Added Diagnoses')).toBeInTheDocument();
+      expect(screen.getByText('Added diagnoses')).toBeInTheDocument();
     });
 
     test('should clear search term after selecting diagnosis', async () => {
@@ -503,7 +503,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], mockConcepts);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
       await user.click(screen.getByText('Hypertension'));
@@ -518,7 +518,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], mockConcepts);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
 
       // First selection
@@ -554,7 +554,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([existingDiagnosis], [], mockConcepts);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
 
@@ -576,7 +576,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([existingDiagnosis], [], mockConcepts);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
 
@@ -628,7 +628,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], [], true);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
 
       await user.type(searchInput, 'test');
@@ -645,7 +645,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], [], true);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
 
@@ -658,7 +658,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], mockConcepts);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
 
@@ -671,7 +671,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], []);
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'nonexistent');
 
@@ -685,7 +685,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], [], false, new Error('API Error'));
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'test');
 
@@ -701,7 +701,7 @@ describe('ConditionsAndDiagnoses', () => {
       const user = userEvent.setup();
       renderComponent();
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hy');
 
@@ -796,7 +796,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([diagnosis], [selectedCondition]);
 
       const addedDiagnosesSection = screen
-        .getByText('Added Diagnoses')
+        .getByText('Added diagnoses')
         .closest('[role="region"]') as HTMLElement;
       expect(addedDiagnosesSection).toBeInTheDocument();
       const diagnosisItem = within(addedDiagnosesSection).getByText(
@@ -840,7 +840,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], [], false, null, [], true); // Existing conditions loading
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'test');
 
@@ -861,7 +861,7 @@ describe('ConditionsAndDiagnoses', () => {
       );
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'test');
       expect(
@@ -888,7 +888,7 @@ describe('ConditionsAndDiagnoses', () => {
       );
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'test');
 
@@ -918,7 +918,7 @@ describe('ConditionsAndDiagnoses', () => {
       );
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
 
@@ -942,7 +942,7 @@ describe('ConditionsAndDiagnoses', () => {
       );
 
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await user.type(searchInput, 'hyper');
 
@@ -996,7 +996,7 @@ describe('ConditionsAndDiagnoses', () => {
 
       renderComponent([], [], [mockConceptMissingUuid]);
       const searchInput = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
       await userEvent.type(searchInput, 'Test');
 
@@ -1049,7 +1049,7 @@ describe('ConditionsAndDiagnoses', () => {
       renderComponent([], [], mockConcepts);
 
       const searchBox = screen.getByPlaceholderText(
-        'Search to add new Diagnosis',
+        'Search diagnoses to add',
       );
 
       // Type to open dropdown
@@ -1338,7 +1338,7 @@ describe('ConditionsAndDiagnoses', () => {
         new Error('Diagnosis history unavailable'),
       );
       await user.type(
-        screen.getByPlaceholderText('Search to add new Diagnosis'),
+        screen.getByPlaceholderText('Search diagnoses to add'),
         'hyper',
       );
       expect(

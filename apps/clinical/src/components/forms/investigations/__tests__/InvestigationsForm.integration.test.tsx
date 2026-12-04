@@ -149,7 +149,7 @@ describe('InvestigationsForm Integration Tests', () => {
       render(<InvestigationsForm />, { wrapper: createWrapper() });
 
       expect(
-        screen.getByText('Order Investigations/Procedures'),
+        screen.getByText('Tests and procedures'),
       ).toBeInTheDocument();
 
       const combobox = screen.getByRole('combobox');

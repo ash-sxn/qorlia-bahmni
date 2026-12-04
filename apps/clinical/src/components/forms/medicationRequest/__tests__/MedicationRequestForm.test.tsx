@@ -378,7 +378,7 @@ describe('MedicationRequestForm', () => {
         undefined,
         'medication',
         mockSelectedMedication,
-        'Added Medications',
+        'Added medications',
         'Magnesium sulfate 500 mg/ml',
       ],
       [

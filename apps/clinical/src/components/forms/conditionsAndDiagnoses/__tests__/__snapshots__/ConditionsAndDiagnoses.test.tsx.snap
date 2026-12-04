@@ -10,7 +10,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests duplicate diagnosis search should
       class="conditionsAndDiagnosesTitle"
       data-testid="conditions-and-diagnoses-title"
     >
-      Conditions and Diagnoses
+      Diagnoses and conditions
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -32,7 +32,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests duplicate diagnosis search should
             class="cds--text-input cds--text-input--empty"
             data-testid="diagnoses-search-combobox"
             id="diagnoses-search"
-            placeholder="Search to add new Diagnosis"
+            placeholder="Search diagnoses to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -75,7 +75,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests duplicate diagnosis search should
       </div>
     </div>
     <div
-      aria-label="Added Diagnoses"
+      aria-label="Added diagnoses"
       class="_box_1jr6a_1 conditionsAndDiagnosesBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -83,7 +83,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests duplicate diagnosis search should
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Diagnoses
+        Added diagnoses
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
@@ -255,7 +255,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests empty form matches snapshot 1`] =
       class="conditionsAndDiagnosesTitle"
       data-testid="conditions-and-diagnoses-title"
     >
-      Conditions and Diagnoses
+      Diagnoses and conditions
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -277,7 +277,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests empty form matches snapshot 1`] =
             class="cds--text-input cds--text-input--empty"
             data-testid="diagnoses-search-combobox"
             id="diagnoses-search"
-            placeholder="Search to add new Diagnosis"
+            placeholder="Search diagnoses to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -333,7 +333,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with both diagnoses and cond
       class="conditionsAndDiagnosesTitle"
       data-testid="conditions-and-diagnoses-title"
     >
-      Conditions and Diagnoses
+      Diagnoses and conditions
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -355,7 +355,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with both diagnoses and cond
             class="cds--text-input cds--text-input--empty"
             data-testid="diagnoses-search-combobox"
             id="diagnoses-search"
-            placeholder="Search to add new Diagnosis"
+            placeholder="Search diagnoses to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -398,7 +398,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with both diagnoses and cond
       </div>
     </div>
     <div
-      aria-label="Added Diagnoses"
+      aria-label="Added diagnoses"
       class="_box_1jr6a_1 conditionsAndDiagnosesBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -406,7 +406,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with both diagnoses and cond
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Diagnoses
+        Added diagnoses
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
@@ -565,7 +565,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with both diagnoses and cond
       </div>
     </div>
     <div
-      aria-label="Added Conditions"
+      aria-label="Added conditions"
       class="_box_1jr6a_1 conditionsAndDiagnosesBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -573,7 +573,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with both diagnoses and cond
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Conditions
+        Added conditions
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
@@ -950,7 +950,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with search results matches 
       class="conditionsAndDiagnosesTitle"
       data-testid="conditions-and-diagnoses-title"
     >
-      Conditions and Diagnoses
+      Diagnoses and conditions
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -972,7 +972,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with search results matches 
             class="cds--text-input cds--text-input--empty"
             data-testid="diagnoses-search-combobox"
             id="diagnoses-search"
-            placeholder="Search to add new Diagnosis"
+            placeholder="Search diagnoses to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -1028,7 +1028,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected conditions mat
       class="conditionsAndDiagnosesTitle"
       data-testid="conditions-and-diagnoses-title"
     >
-      Conditions and Diagnoses
+      Diagnoses and conditions
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -1050,7 +1050,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected conditions mat
             class="cds--text-input cds--text-input--empty"
             data-testid="diagnoses-search-combobox"
             id="diagnoses-search"
-            placeholder="Search to add new Diagnosis"
+            placeholder="Search diagnoses to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -1093,7 +1093,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected conditions mat
       </div>
     </div>
     <div
-      aria-label="Added Conditions"
+      aria-label="Added conditions"
       class="_box_1jr6a_1 conditionsAndDiagnosesBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -1101,7 +1101,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected conditions mat
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Conditions
+        Added conditions
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
@@ -1478,7 +1478,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected diagnoses matc
       class="conditionsAndDiagnosesTitle"
       data-testid="conditions-and-diagnoses-title"
     >
-      Conditions and Diagnoses
+      Diagnoses and conditions
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -1500,7 +1500,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected diagnoses matc
             class="cds--text-input cds--text-input--empty"
             data-testid="diagnoses-search-combobox"
             id="diagnoses-search"
-            placeholder="Search to add new Diagnosis"
+            placeholder="Search diagnoses to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -1543,7 +1543,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected diagnoses matc
       </div>
     </div>
     <div
-      aria-label="Added Diagnoses"
+      aria-label="Added diagnoses"
       class="_box_1jr6a_1 conditionsAndDiagnosesBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -1551,7 +1551,7 @@ exports[`ConditionsAndDiagnoses Snapshot Tests form with selected diagnoses matc
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Diagnoses
+        Added diagnoses
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"

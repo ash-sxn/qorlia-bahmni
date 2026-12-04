@@ -36,7 +36,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for medications form w
             class="cds--text-input cds--text-input--empty"
             data-testid="medication-search-combobox-test-id"
             id="medication-search"
-            placeholder="Search to add Medication"
+            placeholder="Search medications to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -118,7 +118,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for medications form w
             class="cds--text-input cds--text-input--empty"
             data-testid="medication-search-combobox-test-id"
             id="medication-search"
-            placeholder="Search to add Medication"
+            placeholder="Search medications to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -161,7 +161,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for medications form w
       </div>
     </div>
     <div
-      aria-label="Added Medications"
+      aria-label="Added medications"
       class="_box_1jr6a_1 itemsBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -169,7 +169,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for medications form w
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Medications
+        Added medications
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
@@ -330,7 +330,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for vaccinations form 
             class="cds--text-input cds--text-input--empty"
             data-testid="vaccination-search-combobox-test-id"
             id="vaccination-search"
-            placeholder="Search to add Vaccination"
+            placeholder="Search vaccines to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -412,7 +412,7 @@ exports[`MedicationRequestForm Snapshots matches snapshot for vaccinations form 
             class="cds--text-input cds--text-input--empty"
             data-testid="vaccination-search-combobox-test-id"
             id="vaccination-search"
-            placeholder="Search to add Vaccination"
+            placeholder="Search vaccines to add"
             role="combobox"
             tabindex="0"
             title=""
