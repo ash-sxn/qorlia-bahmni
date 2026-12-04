@@ -110,3 +110,7 @@ Run the module checks in [Testing guide](testing-guide.md). Compare the assigned
 Distribution output is `distro/dist`. Use the [build check](testing-guide.md#build-check). A development bundle is not a production release.
 
 Do not blindly start latest upstream images. Native adapters require matching versions, schema, configuration, licences and pinned dependencies. Backend work requires separate synthetic databases, backups and native tests. See [Billing](../runtime/billing/README.md), [Reports](../runtime/reports/README.md) and [Backend readiness](BACKEND_READINESS.md). Private deployment procedures come from the operator.
+
+### Demo builds with sample content
+
+A production build shows the Insurance desk and Referral directory only when they have approved real content. For the public demo, which holds only made-up patients, build with `QORLIA_SAMPLE_CONTENT=true` as well as `NODE_ENV=production`. The labelled sample cases and referral entries are then included, and each page says they are samples. Never set it for a hospital's build. Without it the sample files are left out of the bundle entirely.

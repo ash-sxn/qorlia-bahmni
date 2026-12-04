@@ -12,11 +12,19 @@ export default defineConfig(({ mode }) => ({
   // the one that requires the synthetic fixtures, would survive into the bundle.
   define: {
     'process.env.NODE_ENV': JSON.stringify(mode),
+    // A demo build (QORLIA_SAMPLE_CONTENT=true) keeps the labelled sample cases
+    // and referral entries, so a showcase has something to open. Real hospitals
+    // never set it.
+    'process.env.QORLIA_SAMPLE_CONTENT': JSON.stringify(
+      process.env['QORLIA_SAMPLE_CONTENT'] ?? '',
+    ),
   },
   css: {
-    modules: process.env['VITEST'] ? {} : {
-      generateScopedName: '[name]_[local]__[hash:base64:5]',
-    },
+    modules: process.env['VITEST']
+      ? {}
+      : {
+          generateScopedName: '[name]_[local]__[hash:base64:5]',
+        },
   },
   plugins: [
     react(),
@@ -38,13 +46,18 @@ export default defineConfig(({ mode }) => ({
       formats: ['es' as const],
     },
     rollupOptions: {
+      // Fixture files only build data. Treating them as free of side effects lets
+      // the bundler drop them from a real hospital's build when nothing uses them.
+      treeshake: {
+        moduleSideEffects: (id: string) => !id.includes('/__fixtures__/'),
+      },
       external: [
         'react',
         'react-dom',
         'react/jsx-runtime',
         'react-router-dom',
         '@tanstack/react-query',
-        /^@carbon\/styles/
+        /^@carbon\/styles/,
       ],
     },
   },
