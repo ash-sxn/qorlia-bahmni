@@ -124,12 +124,12 @@ describe('HospitalOverviewPage', () => {
     expect(mockEncounters).toHaveBeenCalledWith('DISCHARGE', expect.any(Date));
   });
 
-  it('says new registrations need a backend API instead of guessing a number', () => {
+  it('does not show a tile for new registrations, which it cannot count', () => {
     renderPage();
 
     expect(
-      within(section('New registrations')).getByText(/needs a backend API/),
-    ).toBeInTheDocument();
+      screen.queryByRole('region', { name: 'New registrations' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows appointments by status in a table, largest group first', async () => {
@@ -159,7 +159,7 @@ describe('HospitalOverviewPage', () => {
       'StatusAppointments',
       'Checked in2',
       'SomethingNew1',
-      'Waitlist1',
+      'Waiting list1',
     ]);
   });
 

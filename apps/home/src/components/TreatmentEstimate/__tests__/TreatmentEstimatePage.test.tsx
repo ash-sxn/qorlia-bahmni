@@ -66,7 +66,7 @@ describe('TreatmentEstimatePage', () => {
       screen.getByText(/This estimate is not saved in Bahmni\./),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Back to the chart' }),
+      screen.getByRole('link', { name: 'Back to the record' }),
     ).toHaveAttribute('href', '/home/records/patient-1');
   });
 

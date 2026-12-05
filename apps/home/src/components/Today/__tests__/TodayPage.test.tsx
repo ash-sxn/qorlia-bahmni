@@ -131,7 +131,7 @@ describe('TodayPage', () => {
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByText('Note written')).toBeInTheDocument();
     expect(
-      within(rows[0]).getByRole('link', { name: 'Open chart' }),
+      within(rows[0]).getByRole('link', { name: 'Open record' }),
     ).toBeInTheDocument();
   });
 

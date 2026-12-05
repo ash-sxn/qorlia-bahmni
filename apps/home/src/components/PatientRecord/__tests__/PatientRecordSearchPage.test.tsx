@@ -75,7 +75,7 @@ describe('PatientRecordSearchPage', () => {
       results.getByRole('link', { name: 'Brijesh Mishra' }),
     ).toHaveAttribute('href', '/home/records/patient-1');
     expect(results.getByText('46 y · M · ABC200042')).toBeInTheDocument();
-    expect(results.getByRole('link', { name: 'Open chart' })).toHaveAttribute(
+    expect(results.getByRole('link', { name: 'Open record' })).toHaveAttribute(
       'href',
       '/home/records/patient-1',
     );
