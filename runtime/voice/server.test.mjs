@@ -1,4 +1,4 @@
-/* global Response, fetch */
+/* global Response, fetch, AbortSignal, DOMException, setTimeout */
 // Run with: node --test runtime/voice/
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -9,7 +9,10 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { writeFile } from "node:fs/promises";
 import {
   createVoiceHandler,
+  MAX_IN_FLIGHT,
   readConfig,
+  SESSION_CHECK_TIMEOUT_MS,
+  SESSION_TTL_MS,
   sessionCookie,
   TIDY_PROMPT,
 } from "./server.mjs";
@@ -35,8 +38,10 @@ let sttReply;
 let chatReply;
 let config;
 let logs;
+let handler;
+let clock;
 
-const fakeFetch = async (url, options = {}) => {
+let fakeFetch = async (url, options = {}) => {
   calls.push({ url, options });
   if (url.includes("/openmrs/ws/rest/v1/session")) {
     return new Response(JSON.stringify(sessionReply), { status: 200 });
@@ -47,6 +52,7 @@ const fakeFetch = async (url, options = {}) => {
 
 const start = async (overrides = {}) => {
   if (server) await new Promise((resolve) => server.close(resolve));
+  handler?.close();
   config = {
     ...readConfig({}),
     openmrsUrl: "http://openmrs.test",
@@ -54,12 +60,12 @@ const start = async (overrides = {}) => {
     consentLog: join(dir, `consent-${Math.random()}.log`),
     ...overrides,
   };
-  server = createServer(
-    createVoiceHandler(config, {
-      fetch: fakeFetch,
-      log: (line) => logs.push(line),
-    }),
-  );
+  handler = createVoiceHandler(config, {
+    fetch: (...args) => fakeFetch(...args),
+    log: (line) => logs.push(line),
+    now: () => clock,
+  });
+  server = createServer(handler);
   await new Promise((resolve) => server.listen(0, resolve));
   base = `http://127.0.0.1:${server.address().port}/openmrs/qorlia-voice`;
   scriptBase = `http://127.0.0.1:${server.address().port}/qorlia-voice`;
@@ -101,10 +107,12 @@ before(async () => {
   dir = await mkdtemp(join(tmpdir(), "qorlia-voice-"));
 });
 after(async () => {
+  handler?.close();
   await new Promise((resolve) => server.close(resolve));
   await rm(dir, { recursive: true, force: true });
 });
 beforeEach(async () => {
+  clock = Date.now();
   calls = [];
   logs = [];
   sessionReply = doctor;
@@ -387,5 +395,85 @@ describe("voice relay", () => {
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /javascript/);
     assert.match(await response.text(), /qorliaVoice/);
+  });
+
+  it("checks the session again after a short time", async () => {
+    await call("/config");
+    await call("/config");
+    const checks = () =>
+      calls.filter(({ url }) => url.includes("/ws/rest/v1/session")).length;
+    assert.equal(checks(), 1);
+    assert.equal(SESSION_TTL_MS, 10_000);
+    clock += SESSION_TTL_MS + 1;
+    sessionReply = { authenticated: false };
+    assert.equal((await call("/config")).status, 401);
+    assert.equal(checks(), 2);
+  });
+
+  it("gives up on a slow OpenMRS session check", async () => {
+    assert.equal(SESSION_CHECK_TIMEOUT_MS, 5_000);
+    await call("/config");
+    assert.ok(calls[0].options.signal instanceof AbortSignal);
+    const original = fakeFetch;
+    fakeFetch = async () => {
+      throw new DOMException("timed out", "TimeoutError");
+    };
+    try {
+      clock += SESSION_TTL_MS + 1;
+      const response = await call("/config");
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error, "openmrs_unreachable");
+    } finally {
+      fakeFetch = original;
+    }
+  });
+
+  it("limits how many recordings one user can have in flight", async () => {
+    await agree();
+    const waiting = [];
+    sttReply = () =>
+      new Promise((resolve) =>
+        waiting.push(() =>
+          resolve(
+            new Response(JSON.stringify({ transcript: "ok" }), {
+              status: 200,
+            }),
+          ),
+        ),
+      );
+    const first = Array.from({ length: MAX_IN_FLIGHT }, () => audio());
+    while (waiting.length < MAX_IN_FLIGHT) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    const extra = await audio();
+    assert.equal(extra.status, 429);
+    assert.equal((await extra.json()).error, "too_many_at_once");
+    waiting.forEach((release) => release());
+    for (const response of await Promise.all(first)) {
+      assert.equal(response.status, 200);
+    }
+    sttReply = () =>
+      new Response(JSON.stringify({ transcript: "ok" }), { status: 200 });
+    assert.equal((await audio()).status, 200);
+  });
+
+  it("frees a place when a recording fails", async () => {
+    await agree();
+    sttReply = () => new Response("{}", { status: 500 });
+    for (let i = 0; i < MAX_IN_FLIGHT + 1; i += 1) {
+      assert.equal((await audio()).status, 502);
+    }
+  });
+
+  it("sweeps expired sessions and old usage from memory", async () => {
+    await agree();
+    await audio();
+    assert.deepEqual(handler.cacheSize(), { sessions: 1, usage: 1 });
+    clock += SESSION_TTL_MS + 1;
+    handler.sweep();
+    assert.deepEqual(handler.cacheSize(), { sessions: 0, usage: 1 });
+    clock += 3_600_000;
+    handler.sweep();
+    assert.deepEqual(handler.cacheSize(), { sessions: 0, usage: 0 });
   });
 });
