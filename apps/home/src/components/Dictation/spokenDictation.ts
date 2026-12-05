@@ -75,15 +75,53 @@ const NUMBER_WORDS: Record<string, string> = {
 };
 const NUMBER_WORD = Object.keys(NUMBER_WORDS).join('|');
 
-// "one zero one" and "1 0 1" are the morning-afternoon-night dose pattern.
-const DOSE_WORDS = new RegExp(
-  `\\b(zero|half|one|two) (zero|half|one|two) (zero|half|one|two)\\b`,
+// "one zero one" and "1 0 1" are the morning-afternoon-night dose pattern, and four
+// in a row add the evening. Runs are read whole, so "one one one one" is never cut
+// to three.
+const DOSE_TOKEN = '(?:zero|half|one|two|[0-2](?:\\.5)?|½)';
+const DOSE_RUN = new RegExp(
+  `(^|[^\\p{L}\\p{N}.])(${DOSE_TOKEN}(?: ${DOSE_TOKEN}){2,})(?![\\p{L}\\p{N}]|\\.\\d)`,
   'giu',
 );
-const DOSE_DIGITS =
-  /(^|[^\d.])([0-2](?:\.5)?|½) ([0-2](?:\.5)?|½) ([0-2](?:\.5)?|½)(?![\d.])/gu;
+// Words after which four numbers can only be a dose pattern. After any other word,
+// as in "glycomet gp 1 1 0 1", the first number may belong to the name, so the
+// numbers are left as spoken and the line is flagged for how often.
+const BEFORE_PATTERN =
+  /^(?:\d+(?:\.\d+)?|mg|mcg|g|ml|units?|iu|tab|tablet|tablets|cap|capsule|capsules|syrup|syp|drops?|tsp|teaspoons?)$/i;
+const DURATION_AHEAD =
+  /^ (?:days?|weeks?|months?|din|hafte|hafta|mahina|mahine)\b/i;
+const doseOf = (word: string) => NUMBER_WORDS[word.toLowerCase()] ?? word;
+const readDoseRun = (
+  run: string,
+  lead: string,
+  tokens: string,
+  offset: number,
+  all: string,
+) => {
+  const doses = tokens.split(' ');
+  // A last number followed by days is how long, not a dose.
+  const tail = DURATION_AHEAD.test(all.slice(offset + run.length))
+    ? [doses.pop()!]
+    : [];
+  const before =
+    all
+      .slice(0, offset + lead.length)
+      .trim()
+      .split(/\s+/)
+      .pop() ?? '';
+  const clear =
+    doses.length === 3 ||
+    (doses.length === 4 && (before === '' || BEFORE_PATTERN.test(before)));
+  if (!clear) return run;
+  return `${lead}${[doses.map(doseOf).join('-'), ...tail.map(doseOf)].join(' ')}`;
+};
 const DURATION_WORDS = new RegExp(
   `\\b(${NUMBER_WORD}) (days?|weeks?|months?)\\b`,
+  'giu',
+);
+// "five ml", "two teaspoon", "ten units": a dose or strength in words.
+const AMOUNT_WORDS = new RegExp(
+  `\\b(${NUMBER_WORD}) (milligrams?|mgs?|mcg|micrograms?|ml|millilit(?:re|er)s?|units?|iu|teaspoons?|tsp|tablespoons?|drops?|puffs?|tablets?)\\b`,
   'giu',
 );
 const MILLIGRAM = /(\d)\s*(?:milligrams?|mgs?)\b\.?/giu;
@@ -102,16 +140,14 @@ export const formatSpokenText = (spoken: string): string => {
   if (!text) return '';
 
   text = text
-    .replace(DOSE_WORDS, (_, a: string, b: string, c: string) =>
-      [a, b, c].map((word) => NUMBER_WORDS[word.toLowerCase()]).join('-'),
-    )
-    .replace(
-      DOSE_DIGITS,
-      (_, lead: string, a: string, b: string, c: string) =>
-        `${lead}${a}-${b}-${c}`,
-    )
+    .replace(DOSE_RUN, readDoseRun)
     .replace(
       DURATION_WORDS,
+      (_, count: string, unit: string) =>
+        `${NUMBER_WORDS[count.toLowerCase()]} ${unit}`,
+    )
+    .replace(
+      AMOUNT_WORDS,
       (_, count: string, unit: string) =>
         `${NUMBER_WORDS[count.toLowerCase()]} ${unit}`,
     )

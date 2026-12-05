@@ -5,6 +5,7 @@ import {
   InlineLoading,
   Panel,
   PatientBanner,
+  type PatientBannerProps,
   Tag,
   TextArea,
   TextInput,
@@ -24,10 +25,11 @@ import { getPatientVisits } from '../PatientRecord/recordService';
 import {
   checkAgainstDictation,
   diagnosisWasSaid,
+  medicinesNotSaid,
 } from './checkAgainstDictation';
 import styles from './Dictation.module.scss';
 import {
-  allergyMatches,
+  allergyMatchDetails,
   DictationDraft,
   EXAMPLE_DICTATION,
   MedicineLine,
@@ -42,6 +44,18 @@ import { VoiceDictation } from './VoiceDictation';
 
 const QUERY_OPTIONS = { retry: false, refetchOnWindowFocus: false } as const;
 const PATTERN_TIMES = ['MORNING', 'AFTERNOON', 'NIGHT'] as const;
+const FOUR_PATTERN_TIMES = [
+  'MORNING',
+  'AFTERNOON',
+  'EVENING',
+  'NIGHT',
+] as const;
+/** Sections where a medicine the doctor did not say is worth pointing out. */
+const MEDICINE_CHECK_SECTIONS: NoteSection[] = [
+  'complaints',
+  'findings',
+  'advice',
+];
 const today = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 const AI_SETTING = 'qorlia.dictation.useAi';
 
@@ -164,10 +178,13 @@ export const DictationPage = () => {
 
   const howOften = (medicine: MedicineLine) => {
     const parts: string[] = [];
+    if (medicine.dose) parts.push(medicine.dose);
     if (medicine.pattern) {
-      const times = PATTERN_TIMES.filter(
-        (_, index) => !/^0+$/.test(medicine.pattern![index]),
-      ).map((time) => t(`DICTATION_TIME_${time}`));
+      const slots =
+        medicine.pattern.length === 4 ? FOUR_PATTERN_TIMES : PATTERN_TIMES;
+      const times = slots
+        .filter((_, index) => !/^0+$/.test(medicine.pattern![index]))
+        .map((time) => t(`DICTATION_TIME_${time}`));
       parts.push(`${medicine.pattern.join('-')} (${times.join(', ')})`);
     }
     if (medicine.frequency) {
@@ -176,17 +193,35 @@ export const DictationPage = () => {
     return parts.join(', ');
   };
 
+  /** Form, name and strength, led by "Stop:" when the line says to stop the medicine. */
+  const medicineName = (medicine: MedicineLine) =>
+    [
+      medicine.stop && t('DICTATION_STOP'),
+      medicine.form,
+      medicine.name,
+      medicine.strength,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+  /** When to take it: the timing read from the line, and any words not read into a field. */
+  const whenToTake = (medicine: MedicineLine) =>
+    [
+      medicine.timing && t(`DICTATION_TIMING_${medicine.timing.toUpperCase()}`),
+      medicine.instructions,
+    ]
+      .filter(Boolean)
+      .join(', ');
+
   const describeMedicine = (medicine: MedicineLine) =>
     [
-      [medicine.form, medicine.name, medicine.strength]
-        .filter(Boolean)
-        .join(' '),
+      medicineName(medicine),
       howOften(medicine),
       medicine.duration &&
         t(`DICTATION_DURATION_${medicine.duration.unit.toUpperCase()}`, {
           count: medicine.duration.count,
         }),
-      medicine.timing && t(`DICTATION_TIMING_${medicine.timing.toUpperCase()}`),
+      whenToTake(medicine),
     ]
       .filter(Boolean)
       .join(', ');
@@ -263,22 +298,33 @@ export const DictationPage = () => {
         </thead>
         <tbody>
           {medicines.map((medicine, index) => {
-            const allergic = allergyMatches(medicine, activeAllergies);
+            const allergic = allergyMatchDetails(medicine, activeAllergies);
+            const named = allergic.filter(({ direct }) => direct);
+            const grouped = allergic.filter(({ direct }) => !direct);
             const notSaid = unsupported[index] ?? [];
             return (
               // eslint-disable-next-line react/no-array-index-key
               <tr key={`${index}-${medicine.raw}`}>
                 <th scope="row">
-                  <strong>
-                    {[medicine.form, medicine.name, medicine.strength]
-                      .filter(Boolean)
-                      .join(' ')}
-                  </strong>
-                  {allergic.length > 0 && (
+                  <strong>{medicineName(medicine)}</strong>
+                  {named.length > 0 && (
                     <span className={styles.flag}>
                       <Tag type="red">
                         {t('DICTATION_ALLERGY_MATCH', {
-                          allergy: allergic.join(', '),
+                          allergy: named
+                            .map(({ allergy }) => allergy)
+                            .join(', '),
+                        })}
+                      </Tag>
+                    </span>
+                  )}
+                  {grouped.length > 0 && (
+                    <span className={styles.flag}>
+                      <Tag type="red">
+                        {t('DICTATION_ALLERGY_GROUP_MATCH', {
+                          allergy: grouped
+                            .map(({ allergy }) => allergy)
+                            .join(', '),
                         })}
                       </Tag>
                     </span>
@@ -322,11 +368,7 @@ export const DictationPage = () => {
                       )
                     : ''}
                 </td>
-                <td>
-                  {medicine.timing
-                    ? t(`DICTATION_TIMING_${medicine.timing.toUpperCase()}`)
-                    : ''}
-                </td>
+                <td>{whenToTake(medicine)}</td>
               </tr>
             );
           })}
@@ -351,8 +393,18 @@ export const DictationPage = () => {
           .join(' · ')}
       </p>
       {activeAllergies.length > 0 && (
-        <p className={styles.allergies}>
-          {t('DICTATION_ALLERGIES', { list: activeAllergies.join(', ') })}
+        <>
+          <p className={styles.allergies}>
+            {t('DICTATION_ALLERGIES', { list: activeAllergies.join(', ') })}
+          </p>
+          <p className={`${styles.hint} ${styles.screenOnly}`}>
+            {t('DICTATION_ALLERGY_PARTIAL')}
+          </p>
+        </>
+      )}
+      {allergies.isError && (
+        <p role="alert" className={`${styles.error} ${styles.screenOnly}`}>
+          {t('DICTATION_ALLERGIES_ERROR')}
         </p>
       )}
 
@@ -389,6 +441,15 @@ export const DictationPage = () => {
                 !diagnosisWasSaid(text, said) && (
                   <p className={styles.voiceError}>
                     {t('TIDY_DIAGNOSIS_NOT_SAID')}
+                  </p>
+                )}
+              {MEDICINE_CHECK_SECTIONS.includes(section) &&
+                said !== undefined &&
+                medicinesNotSaid(text, said).length > 0 && (
+                  <p className={styles.voiceError}>
+                    {t('TIDY_MEDICINE_NOT_SAID', {
+                      names: medicinesNotSaid(text, said).join(', '),
+                    })}
                   </p>
                 )}
             </div>
@@ -440,6 +501,19 @@ export const DictationPage = () => {
     else makeDraft();
   };
   const openVisit = (visits.data ?? []).find((visit) => !visit.stopDatetime);
+  // A failed load must never read as "No allergies recorded".
+  let allergySummary: PatientBannerProps['allergies'] = {
+    label:
+      activeAllergies.length > 0
+        ? t('PATIENT_RECORD_ALLERGIES')
+        : t('PATIENT_RECORD_NO_ALLERGIES'),
+    items: activeAllergies,
+  };
+  if (allergies.isPending) {
+    allergySummary = { message: t('DICTATION_LOADING') };
+  } else if (allergies.isError) {
+    allergySummary = { message: t('DICTATION_ALLERGIES_ERROR') };
+  }
   const chart = `/home/records/${encodeURIComponent(patientUuid)}`;
 
   return (
@@ -458,17 +532,7 @@ export const DictationPage = () => {
             .join(', '),
           patient.data.identifier,
         ]}
-        allergies={
-          allergies.isPending
-            ? { message: t('DICTATION_LOADING') }
-            : {
-                label:
-                  activeAllergies.length > 0
-                    ? t('PATIENT_RECORD_ALLERGIES')
-                    : t('PATIENT_RECORD_NO_ALLERGIES'),
-                items: activeAllergies,
-              }
-        }
+        allergies={allergySummary}
         visit={
           openVisit
             ? t('DICTATION_VISIT_OPEN', { type: openVisit.visitType.display })

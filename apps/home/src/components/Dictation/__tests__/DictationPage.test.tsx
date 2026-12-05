@@ -120,6 +120,68 @@ describe('DictationPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('says when allergies could not be loaded, never that there are none', async () => {
+    mockAllergies.mockRejectedValue(new Error('offline'));
+    renderPage();
+    await dictate('Rx:\nCap Amoxicillin 500 mg TDS x 5 days');
+
+    expect(
+      await screen.findAllByText(
+        "Allergies could not be loaded. Check the patient's allergies before prescribing.",
+      ),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('No allergies recorded')).not.toBeInTheDocument();
+  });
+
+  it('links a brand to a recorded allergy group and says the check is partial', async () => {
+    mockAllergies.mockResolvedValue([
+      { id: 'a1', display: 'Penicillin', status: 'Active' },
+    ]);
+    renderPage();
+    await dictate('Rx:\nTab Augmentin 625 1-0-1 x 5 days');
+
+    expect(
+      note().getByText(
+        'Recorded allergy: Penicillin. This medicine may belong to that group.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      note().getByText(/short list of common brands only/),
+    ).toBeInTheDocument();
+  });
+
+  it('saves a stop instruction as a stop and keeps words it could not code', async () => {
+    mockSave.mockReset();
+    mockSave.mockImplementation(async (_patient, text) => ({
+      encounterUuid: 'enc-1',
+      observationUuid: 'obs-1',
+      visitType: 'OPD',
+      text,
+      savedAt: new Date(2026, 10, 18, 10, 30),
+    }));
+    renderPage();
+    const user = await dictate(
+      'Rx:\nTab Metformin 500 mg BD x 1 month - STOPPED\nTab Methotrexate 7.5 mg OD every Monday x 3 months',
+    );
+
+    expect(
+      note().getByText('Check: this says stop, not a new medicine'),
+    ).toBeInTheDocument();
+    expect(
+      note().getByText('Check: how often (more than one or not clear)'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save to record' }));
+    expect(mockSave).toHaveBeenCalledWith(
+      'patient-1',
+      [
+        'Medicines:',
+        '1. Stop: Tablet Metformin 500 mg, Twice a day, 1 month',
+        '2. Tablet Methotrexate 7.5 mg, 3 months, OD every Monday',
+      ].join('\n'),
+      undefined,
+    );
+  });
+
   it('lists lines under Rx it could not read', async () => {
     renderPage();
     await dictate('Rx:\nTab Paracetamol 650 mg SOS\nx 5 days');
