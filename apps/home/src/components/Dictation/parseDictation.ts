@@ -250,10 +250,7 @@ const FREQUENCY_WORDS: [RegExp, Frequency][] = [
     'QID',
   ],
   [new RegExp(`(?:^|\\s)(?:hs|at bedtime|at night)${END}`, 'gi'), 'HS'],
-  [
-    new RegExp(`(?:^|\\s)(?:sos|prn|when needed|if needed)${END}`, 'gi'),
-    'SOS',
-  ],
+  [new RegExp(`(?:^|\\s)(?:sos|prn|when needed|if needed)${END}`, 'gi'), 'SOS'],
   [new RegExp(`(?:^|\\s)stat${END}`, 'gi'), 'STAT'],
 ];
 // Words that change how often in a way the frequency codes cannot hold.
@@ -649,8 +646,7 @@ export const parseMedicineLine = (line: string): MedicineLine | null => {
     return null;
   }
   let after = split.after;
-  const afterForm =
-    FORMS[after.split(' ')[0].toLowerCase().replace(/\.$/, '')];
+  const afterForm = FORMS[after.split(' ')[0].toLowerCase().replace(/\.$/, '')];
   if (afterForm && !form) {
     form = afterForm;
     after = after.split(' ').slice(1).join(' ');
@@ -827,7 +823,7 @@ export const allergyMatchDetails = (
   const groups = name
     .split(/[^\p{L}]+/u)
     .flatMap((word) => ALLERGY_GROUPS[word] ?? []);
-  return allergies.flatMap((allergy) => {
+  return allergies.flatMap((allergy): AllergyMatch[] => {
     const word = allergy.trim().toLowerCase();
     if (word.length < 3) return [];
     if (name.includes(word)) return [{ allergy, direct: true }];
@@ -845,7 +841,6 @@ export const allergyMatches = (
   allergies: readonly string[],
 ): string[] =>
   allergyMatchDetails(medicine, allergies).map(({ allergy }) => allergy);
-
 
 /** An example in the format the page understands. Made up; no real patient. */
 export const EXAMPLE_DICTATION = `C/o fever and body ache for 3 days, mild cough

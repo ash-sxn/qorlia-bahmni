@@ -47,4 +47,24 @@ describe('normaliseHindiMedicineLine', () => {
         ?.duration,
     ).toEqual({ count: 2, unit: 'week' });
   });
+
+  it('keeps drops and spoons as the dose', () => {
+    expect(
+      normaliseHindiMedicineLine(
+        'नेज़ल ड्रॉप सलाइन दो दो बूंद दिन में तीन बार',
+      ),
+    ).toBe('Drops Saline nasal 2 drops TDS');
+    expect(
+      normaliseHindiMedicineLine('सिरप पैरासिटामोल एक चम्मच दिन में तीन बार'),
+    ).toBe('Syrup Paracetamol 1 tsp TDS');
+  });
+
+  it('reads a four-dose pattern whole and keeps the days after a pattern', () => {
+    expect(
+      normaliseHindiMedicineLine('पैरासिटामोल 650 एक शून्य एक पांच दिन'),
+    ).toBe('Paracetamol 650 1-0-1 x 5 days');
+    expect(normaliseHindiMedicineLine('पैरासिटामोल 650 एक एक एक एक')).toBe(
+      'Paracetamol 650 1-1-1-1',
+    );
+  });
 });

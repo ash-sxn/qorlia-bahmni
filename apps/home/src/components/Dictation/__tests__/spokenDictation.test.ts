@@ -42,6 +42,38 @@ describe('formatSpokenText', () => {
     );
   });
 
+  it('reads four spoken doses whole, and leaves unclear ones as spoken', () => {
+    expect(
+      formatSpokenText(
+        'tablet ondansetron 4 mg one one one one for three days',
+      ),
+    ).toBe('tablet ondansetron 4 mg 1-1-1-1 for 3 days');
+    expect(formatSpokenText('tablet amlodipine 5 mg 1 1 0 1')).toBe(
+      'tablet amlodipine 5 mg 1-1-0-1',
+    );
+    // "GP 1" may be part of the name, so the numbers are not guessed at.
+    const text = formatSpokenText(
+      'Prescription tablet glycomet gp 1 1 0 1 for one month',
+    );
+    expect(text).toBe('Prescription: tablet glycomet gp 1 1 0 1 for 1 month');
+    expect(parseDictation(text).medicines[0]).toMatchObject({
+      pattern: null,
+      missing: ['how_often'],
+    });
+  });
+
+  it('writes spoken amounts as numbers, and a number before days as how long', () => {
+    expect(
+      formatSpokenText('syrup ascoril two teaspoon three times a day'),
+    ).toBe('syrup ascoril 2 teaspoon three times a day');
+    expect(formatSpokenText('injection insulin ten units at bedtime')).toBe(
+      'injection insulin 10 units at bedtime',
+    );
+    expect(formatSpokenText('tablet dolo 650 one zero one two days')).toBe(
+      'tablet dolo 650 1-0-1 2 days',
+    );
+  });
+
   it('keeps decimal strengths intact', () => {
     expect(formatSpokenText('Tab Clonazepam 0.5 mg at bedtime')).toBe(
       'Tab Clonazepam 0.5 mg at bedtime',
