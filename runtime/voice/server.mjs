@@ -1,4 +1,4 @@
-/* global process, Buffer, console, URL, FormData, Blob, AbortSignal */
+/* global process, Buffer, console, URL, FormData, Blob, AbortSignal, setInterval, clearInterval */
 // Qorlia voice relay: turns short dictation recordings into text.
 //
 // It runs next to Bahmni behind the same proxy, so the browser sends its Bahmni
@@ -172,12 +172,21 @@ export const sessionCookie = (header = "") => {
   return match ? match[1] : null;
 };
 
+// A signed-out or demoted user is refused within this long.
+export const SESSION_TTL_MS = 10_000;
+// OpenMRS must answer the session check within this long.
+export const SESSION_CHECK_TIMEOUT_MS = 5_000;
+// Recordings one user can have uploading or transcribing at the same time.
+export const MAX_IN_FLIGHT = 3;
+
 const hasPrivilege = (user, privilege) =>
   (user.privileges ?? []).some(({ name }) => name === privilege) ||
   (user.roles ?? []).some(({ name }) => name === "System Developer");
 
 /**
  * Builds the request handler. `deps.fetch` and `deps.now` are replaced in tests.
+ * The handler's `sweep()` drops expired cache entries and `close()` stops the
+ * timer that calls it.
  */
 export const createVoiceHandler = (config, deps = {}) => {
   const fetchFn = deps.fetch ?? globalThis.fetch;
@@ -185,8 +194,25 @@ export const createVoiceHandler = (config, deps = {}) => {
   const log = deps.log ?? ((line) => console.log(JSON.stringify(line)));
   const sessions = new Map(); // hashed session id -> { user, expires }
   const usage = new Map(); // username -> request times in the last hour
+  const inFlight = new Map(); // username -> recordings being handled now
   const consented = new Set(); // `${scope}:${version}:${username}`
   let consentLoaded = null;
+
+  const sweep = () => {
+    const time = now();
+    for (const [key, entry] of sessions) {
+      if (entry.expires <= time) sessions.delete(key);
+    }
+    const hourAgo = time - 3_600_000;
+    for (const [username, times] of usage) {
+      const recent = times.filter((t) => t > hourAgo);
+      if (recent.length) usage.set(username, recent);
+      else usage.delete(username);
+    }
+  };
+  const sweeper = setInterval(sweep, deps.sweepMs ?? 60_000);
+  // The timer alone never keeps the process running.
+  sweeper.unref?.();
 
   const loadConsent = () => {
     consentLoaded ??= readFile(config.consentLog, "utf8")
@@ -216,10 +242,18 @@ export const createVoiceHandler = (config, deps = {}) => {
     const cached = sessions.get(key);
     if (cached && cached.expires > now()) return cached.user;
 
-    const response = await fetchFn(
-      `${config.openmrsUrl}/openmrs/ws/rest/v1/session?v=custom:(authenticated,user:(uuid,username,privileges:(name),roles:(name)))`,
-      { headers: { Cookie: `JSESSIONID=${id}`, Accept: "application/json" } },
-    );
+    let response;
+    try {
+      response = await fetchFn(
+        `${config.openmrsUrl}/openmrs/ws/rest/v1/session?v=custom:(authenticated,user:(uuid,username,privileges:(name),roles:(name)))`,
+        {
+          headers: { Cookie: `JSESSIONID=${id}`, Accept: "application/json" },
+          signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
+        },
+      );
+    } catch {
+      throw new HttpError(503, "openmrs_unreachable");
+    }
     if (!response.ok) throw new HttpError(401, "not_signed_in");
     const session = await response.json();
     if (!session.authenticated || !session.user?.username) {
@@ -230,7 +264,7 @@ export const createVoiceHandler = (config, deps = {}) => {
       throw new HttpError(403, "not_allowed");
     }
     const user = { username: session.user.username };
-    sessions.set(key, { user, expires: now() + 60_000 });
+    sessions.set(key, { user, expires: now() + SESSION_TTL_MS });
     return user;
   };
 
@@ -439,20 +473,29 @@ export const createVoiceHandler = (config, deps = {}) => {
       if (!/^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac)$/.test(contentType)) {
         throw new HttpError(415, "not_audio");
       }
+      const busy = inFlight.get(user.username) ?? 0;
+      if (busy >= MAX_IN_FLIGHT) throw new HttpError(429, "too_many_at_once");
       takeQuota(user.username);
-      const audio = await readBody(req, config.maxAudioBytes);
-      if (audio.length === 0) throw new HttpError(400, "empty");
-      const started = now();
-      const text = await transcribe(audio, contentType, language);
-      log({
-        event: "transcribed",
-        user: user.username,
-        language,
-        bytes: audio.length,
-        ms: now() - started,
-        chars: text.length,
-      });
-      json(res, 200, { text });
+      inFlight.set(user.username, busy + 1);
+      try {
+        const audio = await readBody(req, config.maxAudioBytes);
+        if (audio.length === 0) throw new HttpError(400, "empty");
+        const started = now();
+        const text = await transcribe(audio, contentType, language);
+        log({
+          event: "transcribed",
+          user: user.username,
+          language,
+          bytes: audio.length,
+          ms: now() - started,
+          chars: text.length,
+        });
+        json(res, 200, { text });
+      } finally {
+        const left = (inFlight.get(user.username) ?? 1) - 1;
+        if (left > 0) inFlight.set(user.username, left);
+        else inFlight.delete(user.username);
+      }
     },
 
     "POST /tidy": async (req, res) => {
@@ -491,7 +534,7 @@ export const createVoiceHandler = (config, deps = {}) => {
     },
   };
 
-  return async (req, res) => {
+  const handler = async (req, res) => {
     const url = new URL(req.url ?? "/", "http://relay");
     const base = BASES.find((prefix) => url.pathname.startsWith(`${prefix}/`));
     const path = base ? url.pathname.slice(base.length) : null;
@@ -514,6 +557,10 @@ export const createVoiceHandler = (config, deps = {}) => {
       if (!res.headersSent) json(res, status, { error: code, requestId });
     }
   };
+  handler.sweep = sweep;
+  handler.cacheSize = () => ({ sessions: sessions.size, usage: usage.size });
+  handler.close = () => clearInterval(sweeper);
+  return handler;
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) {

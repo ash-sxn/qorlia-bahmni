@@ -62,6 +62,9 @@ volumes:
 Proxy (Apache, in the Bahmni proxy configuration):
 
 ```apache
+# The relay refuses a request whose Origin does not match its Host, so pass on the
+# browser's Host. This applies to the whole virtual host.
+ProxyPreserveHost On
 # Before "ProxyPass /openmrs": the screens call /openmrs/qorlia-voice, because the
 # Bahmni session cookie is scoped to /openmrs.
 ProxyPass /openmrs/qorlia-voice http://qorlia-voice:8090/openmrs/qorlia-voice
@@ -70,6 +73,17 @@ ProxyPassReverse /openmrs/qorlia-voice http://qorlia-voice:8090/openmrs/qorlia-v
 ProxyPass /qorlia-voice http://qorlia-voice:8090/qorlia-voice
 ProxyPassReverse /qorlia-voice http://qorlia-voice:8090/qorlia-voice
 ```
+
+Recommended headers for the new interface (needs `mod_headers`). They stop other sites from showing the screens in a frame and stop browsers from guessing file types. `docker/httpd_directory.conf` already sends both.
+
+```apache
+<Location /bahmni-v2>
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  Header always set X-Content-Type-Options "nosniff"
+</Location>
+```
+
+A stricter policy that also limits scripts, such as `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`, is worth adding once it has been tried. Send it as `Content-Security-Policy-Report-Only` first and check the browser console on every screen, because some Bahmni pages and the classic-screen script may need more.
 
 Classic clinical app: append `legacy/customControl-loader.js` to `openmrs/apps/customDisplayControl/js/customControl.js` in the Bahmni config. The microphone appears only inside `/bahmni/clinical/`, and only for signed-in users with the clinical privilege.
 
