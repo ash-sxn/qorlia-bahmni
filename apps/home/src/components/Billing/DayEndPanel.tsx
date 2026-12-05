@@ -87,7 +87,12 @@ export function DayEndPanel({
           max={localDate()}
           onChange={(event) => setDate(event.target.value)}
         />
-        <Button type="submit" size="md" disabled={!date || report.isFetching}>
+        <Button
+          type="submit"
+          size="md"
+          kind="tertiary"
+          disabled={!date || report.isFetching}
+        >
           Show collections
         </Button>
       </form>

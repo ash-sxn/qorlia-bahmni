@@ -165,7 +165,6 @@ export const HospitalOverviewPage = () => {
 
   return (
     <main className={styles.page}>
-      <Link to="/home/">{t('HOME_LABEL')}</Link>
       <h1>{t('HOSPITAL_OVERVIEW_TITLE')}</h1>
       <p>
         {t('HOSPITAL_OVERVIEW_INTRO', {
@@ -216,17 +215,6 @@ export const HospitalOverviewPage = () => {
             <QueryState allowed={canEncounters} query={discharges}>
               {(count) => <p className={styles.figure}>{count}</p>}
             </QueryState>
-          </FigureSection>
-        </Tile>
-
-        <Tile className={styles.tile}>
-          <FigureSection
-            title={t('HOSPITAL_OVERVIEW_REGISTRATIONS')}
-            note={t('HOSPITAL_OVERVIEW_REGISTRATIONS_NOTE')}
-          >
-            <p className={styles.muted}>
-              {t('HOSPITAL_OVERVIEW_REGISTRATIONS_UNAVAILABLE')}
-            </p>
           </FigureSection>
         </Tile>
       </div>

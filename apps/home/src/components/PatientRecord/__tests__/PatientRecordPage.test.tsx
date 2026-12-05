@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { hasReferralEntries } from '../../ReferralNetwork/referralDirectory';
 import { PatientRecordPage } from '../PatientRecordPage';
 import {
   getPatientLabResults,
@@ -23,6 +24,11 @@ jest.mock('@bahmni/services', () => ({
   getFormattedAllergies: jest.fn(),
 }));
 
+jest.mock('../../ReferralNetwork/referralDirectory', () => ({
+  ...jest.requireActual('../../ReferralNetwork/referralDirectory'),
+  hasReferralEntries: jest.fn(),
+}));
+
 jest.mock('../recordService', () => ({
   getPatientVisits: jest.fn(),
   getPatientLabResults: jest.fn(),
@@ -36,6 +42,7 @@ const mockAllergies = getFormattedAllergies as jest.Mock;
 const mockVisits = getPatientVisits as jest.Mock;
 const mockLabs = getPatientLabResults as jest.Mock;
 const mockNotes = getPatientNotes as jest.Mock;
+const mockHasReferrals = hasReferralEntries as jest.Mock;
 
 const Elsewhere = () => {
   const location = useLocation();
@@ -72,6 +79,7 @@ const history = () => within(screen.getByRole('region', { name: 'History' }));
 describe('PatientRecordPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasReferrals.mockReturnValue(true);
     mockPatient.mockResolvedValue({
       fullName: 'Brijesh Mishra',
       identifier: 'ABC200042',
@@ -174,6 +182,22 @@ describe('PatientRecordPage', () => {
     expect(
       await screen.findByText('Opened /home/referrals?patient=patient-1'),
     ).toBeInTheDocument();
+  });
+
+  it('leaves out the referral letter when the directory is empty', async () => {
+    mockHasReferrals.mockReturnValue(false);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Create a document' }),
+    );
+    expect(
+      screen.getByRole('menuitem', { name: 'Treatment cost estimate' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Referral letter' }),
+    ).not.toBeInTheDocument();
   });
 
   it('sums up diagnoses, current medicines and recent lab results', async () => {

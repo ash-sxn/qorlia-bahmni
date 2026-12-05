@@ -94,11 +94,7 @@ export const ReferralDirectoryPage = () => {
           by: entry.verifiedBy,
         })}
       </p>
-      <ButtonLink
-        kind={patientUuid ? 'primary' : 'tertiary'}
-        size="md"
-        to={letterLink(entry)}
-      >
+      <ButtonLink kind="tertiary" size="md" to={letterLink(entry)}>
         {t('REFERRAL_WRITE_LETTER')}
       </ButtonLink>
     </li>

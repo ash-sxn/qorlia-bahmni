@@ -1,7 +1,7 @@
 import { Search } from '@bahmni/design-system';
 import { useTranslation } from '@bahmni/services';
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { filtersFromParams, filtersToParams } from './filterParams';
 import {
   DEFAULT_FILTERS,
@@ -77,7 +77,6 @@ export const PolicyLibraryPage = () => {
 
   return (
     <main className={styles.page}>
-      <Link to="/home/">{t('HOME_LABEL')}</Link>
       <h1>{t('POLICY_LIBRARY_TITLE')}</h1>
       <p>{t('POLICY_LIBRARY_INFO_NOTE')}</p>
       {usesSyntheticExamples && (

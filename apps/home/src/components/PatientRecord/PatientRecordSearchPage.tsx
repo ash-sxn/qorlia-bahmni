@@ -4,10 +4,12 @@ import {
   searchPatientByNameOrId,
   useTranslation,
 } from '@bahmni/services';
+import { useShellNavigation } from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ButtonLink } from '../common/ButtonLink';
+import { REVIEW_URLS } from '../HomeShell';
 import styles from './PatientRecord.module.scss';
 
 const MIN_SEARCH_LENGTH = 2;
@@ -27,6 +29,16 @@ export const PatientRecordSearchPage = () => {
     refetchOnWindowFocus: false,
   });
   const patients = (search.data?.pageOfResults ?? []) as PatientSearchResult[];
+  // The menu holds registration only for staff allowed to register patients.
+  const { items } = useShellNavigation(
+    [],
+    process.env.NODE_ENV !== 'production' ? REVIEW_URLS : undefined,
+  );
+  const registration = items.find(
+    (item) =>
+      item.id === 'bahmni.registration.new' ||
+      item.id === 'bahmni.registration',
+  );
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -49,7 +61,14 @@ export const PatientRecordSearchPage = () => {
       );
     }
     if (patients.length === 0) {
-      return <p className={styles.muted}>{t('PATIENT_RECORD_NO_PATIENTS')}</p>;
+      return (
+        <div>
+          <p className={styles.muted}>{t('PATIENT_RECORD_NO_PATIENTS')}</p>
+          {registration && (
+            <a href={registration.href}>{t('PATIENT_RECORD_REGISTER')}</a>
+          )}
+        </div>
+      );
     }
     return (
       <ul className={styles.results} aria-label={t('PATIENT_RECORD_RESULTS')}>

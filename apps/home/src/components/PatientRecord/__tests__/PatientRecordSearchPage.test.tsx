@@ -1,4 +1,5 @@
 import { searchPatientByNameOrId } from '@bahmni/services';
+import { useShellNavigation } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +11,19 @@ jest.mock('@bahmni/services', () => ({
   searchPatientByNameOrId: jest.fn(),
 }));
 
+jest.mock('@bahmni/widgets', () => ({
+  useShellNavigation: jest.fn(),
+}));
+
 const mockSearch = searchPatientByNameOrId as jest.Mock;
+const mockNavigation = useShellNavigation as jest.Mock;
+
+const registrationItem = {
+  id: 'bahmni.registration.new',
+  label: 'Registration',
+  href: '/bahmni-v2/registration/search',
+  group: 'work',
+};
 
 const renderPage = (url = '/records') =>
   render(
@@ -33,6 +46,7 @@ const search = async (text: string) => {
 describe('PatientRecordSearchPage', () => {
   beforeEach(() => {
     mockSearch.mockReset();
+    mockNavigation.mockReturnValue({ items: [], privilegeNames: [] });
     mockSearch.mockResolvedValue({
       totalCount: 1,
       pageOfResults: [
@@ -75,7 +89,7 @@ describe('PatientRecordSearchPage', () => {
       results.getByRole('link', { name: 'Brijesh Mishra' }),
     ).toHaveAttribute('href', '/home/records/patient-1');
     expect(results.getByText('46 y · M · ABC200042')).toBeInTheDocument();
-    expect(results.getByRole('link', { name: 'Open chart' })).toHaveAttribute(
+    expect(results.getByRole('link', { name: 'Open record' })).toHaveAttribute(
       'href',
       '/home/records/patient-1',
     );
@@ -129,6 +143,23 @@ describe('PatientRecordSearchPage', () => {
     expect(
       await screen.findByText('No patient matches this search.'),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Register a patient' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers registration when no patient matches and the user can register', async () => {
+    mockNavigation.mockReturnValue({
+      items: [registrationItem],
+      privilegeNames: ['app:registration'],
+    });
+    mockSearch.mockResolvedValue({ totalCount: 0, pageOfResults: [] });
+    renderPage();
+    await search('Nobody');
+
+    expect(
+      await screen.findByRole('link', { name: 'Register a patient' }),
+    ).toHaveAttribute('href', '/bahmni-v2/registration/search');
   });
 
   it('shows an error when the search fails', async () => {

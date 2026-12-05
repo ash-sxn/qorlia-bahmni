@@ -149,7 +149,7 @@ export function ToBillPanel({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <Button type="submit" size="md">
+        <Button type="submit" size="md" kind="tertiary">
           Search
         </Button>
       </form>
@@ -218,6 +218,7 @@ export function ToBillPanel({
                     <div className={cashier.actions}>
                       <Button
                         size="sm"
+                        kind="tertiary"
                         onClick={() => bill(row.target)}
                         aria-label={`${row.action} ${row.reference} for ${row.patient}`}
                       >

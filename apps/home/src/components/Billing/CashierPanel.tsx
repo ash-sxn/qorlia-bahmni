@@ -139,7 +139,7 @@ export function CashierPanel({
       <div className={cashier.modes} role="group" aria-label="Show bills">
         <Button
           size="sm"
-          kind={collecting ? 'primary' : 'tertiary'}
+          kind={collecting ? 'tertiary' : 'ghost'}
           aria-pressed={collecting}
           onClick={() => switchMode('collect')}
         >
@@ -147,7 +147,7 @@ export function CashierPanel({
         </Button>
         <Button
           size="sm"
-          kind={collecting ? 'tertiary' : 'primary'}
+          kind={collecting ? 'ghost' : 'tertiary'}
           aria-pressed={!collecting}
           onClick={() => switchMode('refund')}
         >
@@ -162,7 +162,7 @@ export function CashierPanel({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <Button type="submit" size="md">
+        <Button type="submit" size="md" kind="tertiary">
           Search
         </Button>
       </form>
