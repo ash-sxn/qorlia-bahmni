@@ -22,6 +22,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ButtonLink } from '../common/ButtonLink';
+import {
+  hasReferralEntries,
+  loadDirectory,
+} from '../ReferralNetwork/referralDirectory';
 import styles from './PatientRecord.module.scss';
 import {
   getPatientLabResults,
@@ -85,6 +89,8 @@ const forPatient = (path: string, patientUuid: string) =>
 export const PatientRecordPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // An empty directory would open a letter with nobody to send it to.
+  const canRefer = useMemo(() => hasReferralEntries(loadDirectory()), []);
   const { patientUuid = '' } = useParams();
   const [filter, setFilter] = useState<Filter>('all');
   const [showAllVisits, setShowAllVisits] = useState(false);
@@ -350,12 +356,14 @@ export const PatientRecordPage = () => {
               size="lg"
               menuAlignment="bottom-end"
             >
-              <MenuItem
-                label={t('PATIENT_RECORD_REFER')}
-                onClick={() =>
-                  navigate(forPatient('/home/referrals', patientUuid))
-                }
-              />
+              {canRefer && (
+                <MenuItem
+                  label={t('PATIENT_RECORD_REFER')}
+                  onClick={() =>
+                    navigate(forPatient('/home/referrals', patientUuid))
+                  }
+                />
+              )}
               <MenuItem
                 label={t('PATIENT_RECORD_PREAUTH')}
                 onClick={() =>
