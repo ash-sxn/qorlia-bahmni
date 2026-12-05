@@ -164,6 +164,26 @@
   white-space: nowrap;
 }
 
+// Phones: the table scrolls sideways, but the button for each patient stays in view.
+@include breakpoint-down(md) {
+  .queue {
+    min-width: 34rem;
+
+    th,
+    td {
+      padding-right: 0.75rem;
+      padding-left: 0.75rem;
+    }
+  }
+
+  .action {
+    position: sticky;
+    right: 0;
+    background: var(--qorlia-surface, #fff);
+    box-shadow: -0.75rem 0 0.75rem -0.75rem rgb(0 0 0 / 25%);
+  }
+}
+
 .empty {
   margin: 0;
   padding: 2.5rem 1.25rem;

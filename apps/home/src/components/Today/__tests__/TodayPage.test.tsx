@@ -110,14 +110,21 @@ describe('TodayPage', () => {
     expect(
       within(rows[0]).getByRole('link', { name: 'Sunita Verma' }),
     ).toHaveAttribute('href', '/home/records/patient-Sunita%20Verma');
-    expect(
-      within(rows[0]).getByRole('link', { name: 'Start' }),
-    ).toHaveAttribute('href', '/home/dictation?patient=patient-Sunita%20Verma');
-    expect(
-      within(screen.getByRole('complementary')).getByRole('link', {
-        name: 'Start consultation',
-      }),
-    ).toHaveAttribute('href', '/home/dictation?patient=patient-Sunita%20Verma');
+    const start = within(rows[0]).getByRole('link', { name: 'Start' });
+    expect(start).toHaveAttribute(
+      'href',
+      '/home/dictation?patient=patient-Sunita%20Verma',
+    );
+    // Only the side panel's button is primary; the rows stay quiet.
+    expect(start).toHaveClass('cds--btn--tertiary');
+    const next = within(screen.getByRole('complementary')).getByRole('link', {
+      name: 'Start consultation',
+    });
+    expect(next).toHaveAttribute(
+      'href',
+      '/home/dictation?patient=patient-Sunita%20Verma',
+    );
+    expect(next).toHaveClass('cds--btn--primary');
   });
 
   it('shows patients already seen on their own tab', async () => {
