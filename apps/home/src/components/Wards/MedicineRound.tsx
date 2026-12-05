@@ -1,8 +1,12 @@
 import { Button, InlineLoading } from '@bahmni/design-system';
-import { useTranslation } from '@bahmni/services';
+import {
+  AllergyStatus,
+  getFormattedAllergies,
+  useTranslation,
+} from '@bahmni/services';
 import { useActivePractitioner } from '@bahmni/widgets';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import today from '../Today/Today.module.scss';
 import {
   buildSchedule,
@@ -55,6 +59,21 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
   const [askingWhy, setAskingWhy] = useState('');
   const [reason, setReason] = useState<string>(NOT_GIVEN_REASONS[0]);
   const [message, setMessage] = useState('');
+  // Slots and orders already sent from this screen. A tap is ignored once its row
+  // was sent, even if the refreshed list still shows it, so a dose is never
+  // recorded twice and an order is never scheduled twice.
+  const sent = useRef(new Set<string>());
+  const [, setSentCount] = useState(0);
+  const markSent = (key: string) => {
+    if (sent.current.has(key)) return false;
+    sent.current.add(key);
+    setSentCount(sent.current.size);
+    return true;
+  };
+  const unmarkSent = (key: string) => {
+    sent.current.delete(key);
+    setSentCount(sent.current.size);
+  };
 
   const slots = useQueries({
     queries: beds.map((bed) => ({
@@ -69,6 +88,16 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
       queryKey: ['wards', 'scheduled-orders', bed.patientUuid],
       queryFn: () => getScheduledOrderUuids(bed.patientUuid),
       retry: false,
+    })),
+  });
+  // The same allergy lookup as the patient banner, so a nurse sees allergies
+  // before giving a dose. A failed lookup is shown as such, never as none.
+  const allergies = useQueries({
+    queries: beds.map((bed) => ({
+      queryKey: ['banner', 'allergies', bed.patientUuid],
+      queryFn: () => getFormattedAllergies(bed.patientUuid),
+      retry: false,
+      refetchOnWindowFocus: false,
     })),
   });
 
@@ -96,8 +125,10 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
           medicine: slot.medicine,
         }),
       );
-      void refresh();
+      // Returned so the buttons stay disabled until the list is refreshed.
+      return refresh();
     },
+    onError: (_error, { slot }) => unmarkSent(`slot:${slot.uuid}`),
   });
 
   const schedule = useMutation({
@@ -115,12 +146,43 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
       ),
     onSuccess: () => {
       setMessage(t('WARDS_TIMES_SAVED'));
-      void refresh();
+      return refresh();
     },
+    onError: (_error, { medicine }) => unmarkSent(`order:${medicine.uuid}`),
   });
+
+  const recordSlot = (slot: DoseSlot, given: boolean, why?: string) => {
+    if (record.isPending || !markSent(`slot:${slot.uuid}`)) return;
+    record.mutate({ slot, given, why });
+  };
+  const scheduleMedicine = (
+    medicine: CurrentMedicine,
+    bed: WardBed,
+    hours: number[],
+  ) => {
+    if (schedule.isPending || !markSent(`order:${medicine.uuid}`)) return;
+    schedule.mutate({ medicine, bed, hours });
+  };
 
   const bedOf = (patientUuid: string) =>
     beds.find((bed) => bed.patientUuid === patientUuid);
+
+  const allergyLine = (patientUuid: string) => {
+    const query =
+      allergies[beds.findIndex((b) => b.patientUuid === patientUuid)];
+    if (!query || query.isPending) {
+      return { text: t('WARDS_ALLERGIES_LOADING'), alert: false };
+    }
+    if (query.isError) {
+      return { text: t('WARDS_ALLERGIES_ERROR'), alert: true };
+    }
+    const active = query.data
+      .filter(({ status }) => status === AllergyStatus.Active)
+      .map(({ display }) => display);
+    return active.length > 0
+      ? { text: t('WARDS_ALLERGIES', { list: active.join(', ') }), alert: true }
+      : { text: t('WARDS_NO_KNOWN_ALLERGIES'), alert: false };
+  };
   const allSlots = slots.flatMap((query) => query.data ?? []);
   const open = allSlots
     .filter((slot) => ['due', 'overdue'].includes(doseState(slot, now)))
@@ -187,6 +249,11 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
           {open.map((slot) => {
             const bed = bedOf(slot.patientUuid);
             const state = stateLabel(slot);
+            const allergy = allergyLine(slot.patientUuid);
+            const busy =
+              !providerUuid ||
+              record.isPending ||
+              sent.current.has(`slot:${slot.uuid}`);
             return (
               <li key={slot.uuid} className={styles.dose}>
                 <span className={styles.doseTime}>
@@ -203,6 +270,13 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
                   {bed?.name}
                   <span className={today.meta}>
                     {t('WARDS_BED', { bed: bed?.bedNumber ?? '' })}
+                  </span>
+                  <span
+                    className={
+                      allergy.alert ? styles.allergyAlert : styles.allergy
+                    }
+                  >
+                    {allergy.text}
                   </span>
                 </span>
                 <span className={styles.doseActions}>
@@ -230,13 +304,9 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
                       </Button>
                       <Button
                         size="md"
-                        disabled={record.isPending}
+                        disabled={busy}
                         onClick={() =>
-                          record.mutate({
-                            slot,
-                            given: false,
-                            why: t(`WARDS_REASON_${reason}`),
-                          })
+                          recordSlot(slot, false, t(`WARDS_REASON_${reason}`))
                         }
                       >
                         {t('WARDS_SAVE_NOT_GIVEN')}
@@ -247,7 +317,7 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
                       <Button
                         kind="ghost"
                         size="md"
-                        disabled={!providerUuid || record.isPending}
+                        disabled={busy}
                         onClick={() => {
                           setReason(NOT_GIVEN_REASONS[0]);
                           setAskingWhy(slot.uuid);
@@ -257,8 +327,12 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
                       </Button>
                       <Button
                         size="md"
-                        disabled={!providerUuid || record.isPending}
-                        onClick={() => record.mutate({ slot, given: true })}
+                        disabled={busy}
+                        aria-label={t('WARDS_GIVEN_LABEL', {
+                          medicine: slot.medicine,
+                          patient: bed?.name ?? '',
+                        })}
+                        onClick={() => recordSlot(slot, true)}
                       >
                         {t('WARDS_GIVEN')}
                       </Button>
@@ -308,8 +382,12 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
                     </span>
                     <Button
                       size="md"
-                      disabled={!providerUuid || schedule.isPending}
-                      onClick={() => schedule.mutate({ medicine, bed, hours })}
+                      disabled={
+                        !providerUuid ||
+                        schedule.isPending ||
+                        sent.current.has(`order:${medicine.uuid}`)
+                      }
+                      onClick={() => scheduleMedicine(medicine, bed, hours)}
                     >
                       {t('WARDS_USE_TIMES')}
                     </Button>

@@ -1,4 +1,4 @@
-import { post } from '@bahmni/services';
+import { getFormattedAllergies, post } from '@bahmni/services';
 import { useActivePractitioner } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
@@ -10,6 +10,7 @@ jest.mock('@bahmni/widgets', () => ({ useActivePractitioner: jest.fn() }));
 jest.mock('@bahmni/services', () => ({
   ...jest.requireActual('@bahmni/services'),
   post: jest.fn().mockResolvedValue([]),
+  getFormattedAllergies: jest.fn(),
 }));
 jest.mock('../doseService', () => ({
   ...jest.requireActual('../doseService'),
@@ -84,7 +85,13 @@ describe('MedicineRound', () => {
     (getScheduledOrderUuids as jest.Mock).mockResolvedValue(
       new Set(['order-a']),
     );
+    (getFormattedAllergies as jest.Mock).mockResolvedValue([]);
   });
+
+  const dueRows = async () =>
+    within(
+      await screen.findByRole('region', { name: 'Due now and overdue' }),
+    ).findAllByRole('listitem');
 
   it('lists overdue then due doses, and keeps later and recorded ones apart', async () => {
     renderRound();
@@ -111,7 +118,11 @@ describe('MedicineRound', () => {
       name: 'Due now and overdue',
     });
     const row = (await within(due).findAllByRole('listitem'))[1];
-    await userEvent.click(within(row).getByRole('button', { name: 'Given' }));
+    await userEvent.click(
+      within(row).getByRole('button', {
+        name: 'Mark Medicine a given for Meera Sharma',
+      }),
+    );
     const [url, [body]] = (post as jest.Mock).mock.calls[0];
     expect(url).toContain('/ipd/scheduledMedicationAdministrations');
     expect(body).toMatchObject({ slotUuid: 'a', status: 'completed' });
@@ -169,5 +180,108 @@ describe('MedicineRound', () => {
       patientUuid: 'p1',
       providerUuid: 'prov-1',
     });
+  });
+
+  it('shows active allergies on each dose', async () => {
+    (getFormattedAllergies as jest.Mock).mockResolvedValue([
+      { id: '1', display: 'Penicillin', status: 'Active' },
+      { id: '2', display: 'Sulfa', status: 'Active' },
+      { id: '3', display: 'Peanuts', status: 'Inactive' },
+    ]);
+    renderRound();
+    const rows = await dueRows();
+    expect(
+      await within(rows[0]).findByText('Allergies: Penicillin, Sulfa'),
+    ).toBeInTheDocument();
+    expect(getFormattedAllergies).toHaveBeenCalledWith('p1');
+  });
+
+  it('says no known allergies only when the lookup worked', async () => {
+    renderRound();
+    const rows = await dueRows();
+    expect(
+      await within(rows[0]).findByText('No known allergies'),
+    ).toBeInTheDocument();
+  });
+
+  it('never shows a failed allergy lookup as no allergies', async () => {
+    (getFormattedAllergies as jest.Mock).mockRejectedValue(new Error('down'));
+    renderRound();
+    const rows = await dueRows();
+    expect(
+      await within(rows[0]).findByText('Allergies could not be loaded'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No known allergies')).not.toBeInTheDocument();
+  });
+
+  it('keeps Given disabled until the list is refreshed', async () => {
+    renderRound();
+    const row = (await dueRows())[1];
+    // The refresh after saving never finishes.
+    (getDoseSlots as jest.Mock).mockReturnValue(new Promise(() => {}));
+    const given = within(row).getByRole('button', {
+      name: 'Mark Medicine a given for Meera Sharma',
+    });
+    await userEvent.click(given);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Saved: Medicine a given.',
+    );
+    expect(given).toBeDisabled();
+    await userEvent.click(given);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not record a dose twice when the refreshed list still shows it', async () => {
+    renderRound();
+    const row = (await dueRows())[1];
+    const given = within(row).getByRole('button', {
+      name: 'Mark Medicine a given for Meera Sharma',
+    });
+    await userEvent.click(given);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Saved: Medicine a given.',
+    );
+    // The server still lists the slot as due, so the row comes back.
+    const again = within((await dueRows())[1]).getByRole('button', {
+      name: 'Mark Medicine a given for Meera Sharma',
+    });
+    expect(again).toBeDisabled();
+    await userEvent.click(again);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(getDoseSlots).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the nurse try again after a save fails', async () => {
+    (post as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    renderRound();
+    const given = within((await dueRows())[1]).getByRole('button', {
+      name: 'Mark Medicine a given for Meera Sharma',
+    });
+    await userEvent.click(given);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That could not be saved.',
+    );
+    expect(given).toBeEnabled();
+    await userEvent.click(given);
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not schedule an order twice', async () => {
+    renderRound([medicine('order-a'), medicine('order-new')]);
+    const section = await screen.findByRole('region', {
+      name: 'New orders without times',
+    });
+    const button = within(section).getByRole('button', {
+      name: 'Use these times',
+    });
+    await userEvent.click(button);
+    expect(await screen.findByRole('status')).toHaveTextContent('Times saved.');
+    // The refreshed orders still lack times, so the row stays.
+    const again = within(
+      await screen.findByRole('region', { name: 'New orders without times' }),
+    ).getByRole('button', { name: 'Use these times' });
+    expect(again).toBeDisabled();
+    await userEvent.click(again);
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });
