@@ -48,7 +48,7 @@ describe('ConsultationActionButton', () => {
       mockUseHasPrivilege.mockReturnValue(true);
     });
 
-    it('renders button with default "New Consultation" text', () => {
+    it('renders button with default "New consultation" text', () => {
       render(<ConsultationActionButton {...defaultProps} />);
 
       expect(

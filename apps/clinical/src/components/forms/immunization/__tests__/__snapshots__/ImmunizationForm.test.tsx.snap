@@ -12,7 +12,7 @@ exports[`ImmunizationForm Snapshots matches snapshot with combobox visible (base
       data-testid="immunization-history-form-title-test-id"
       id="immunization-history-form-title"
     >
-      Immunization History
+      Immunization history
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -34,7 +34,7 @@ exports[`ImmunizationForm Snapshots matches snapshot with combobox visible (base
             class="cds--text-input cds--text-input--empty"
             data-testid="immunization-history-search-combobox"
             id="immunization-history-search"
-            placeholder="Search to add immunization"
+            placeholder="Search immunizations to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -92,7 +92,7 @@ exports[`ImmunizationForm Snapshots matches snapshot with no immunizations 1`] =
       data-testid="immunization-history-form-title-test-id"
       id="immunization-history-form-title"
     >
-      Immunization History
+      Immunization history
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -114,7 +114,7 @@ exports[`ImmunizationForm Snapshots matches snapshot with no immunizations 1`] =
             class="cds--text-input cds--text-input--empty"
             data-testid="immunization-history-search-combobox"
             id="immunization-history-search"
-            placeholder="Search to add immunization"
+            placeholder="Search immunizations to add"
             role="combobox"
             tabindex="0"
             title=""
@@ -172,7 +172,7 @@ exports[`ImmunizationForm Snapshots matches snapshot with selected immunizations
       data-testid="immunization-history-form-title-test-id"
       id="immunization-history-form-title"
     >
-      Immunization History
+      Immunization history
     </div>
     <div
       class="cds--list-box__wrapper"
@@ -194,7 +194,7 @@ exports[`ImmunizationForm Snapshots matches snapshot with selected immunizations
             class="cds--text-input cds--text-input--empty"
             data-testid="immunization-history-search-combobox"
             id="immunization-history-search"
-            placeholder="Search to add immunization"
+            placeholder="Search immunizations to add"
             role="combobox"
             tabindex="0"
             title=""

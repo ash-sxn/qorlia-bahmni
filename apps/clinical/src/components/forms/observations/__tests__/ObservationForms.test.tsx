@@ -400,13 +400,13 @@ describe('ObservationForms', () => {
   });
 
   describe('Selected Forms Display', () => {
-    it('should not show Added Forms section when no forms are selected', () => {
+    it('should not show Added forms section when no forms are selected', () => {
       render(<ObservationForms {...defaultProps} selectedForms={[]} />);
 
       expect(screen.queryByTestId('form-card-container')).toBeInTheDocument();
     });
 
-    it('should show Added Forms section when forms are selected', () => {
+    it('should show Added forms section when forms are selected', () => {
       const selectedForms = [mockForms[0]];
       render(
         <ObservationForms {...defaultProps} selectedForms={selectedForms} />,

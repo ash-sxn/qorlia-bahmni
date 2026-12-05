@@ -129,7 +129,7 @@ describe('PatientHeader Component', () => {
   };
   const mockTranslate = jest.fn((key: string) => {
     const translations: Record<string, string> = {
-      CONSULTATION_ACTION_NEW: 'New Consultation',
+      CONSULTATION_ACTION_NEW: 'New consultation',
       CONSULTATION_ACTION_CONTINUE: 'Continue Consultation',
       CONSULTATION_ACTION_IN_PROGRESS: 'Consultation in progress',
       PATIENT_HEADER_LABEL: 'Patient Header',
@@ -237,13 +237,13 @@ describe('PatientHeader Component', () => {
       expect(getEncounterSessionSnapshot().canEditOrCreate).toBe(false);
       expect(await axe(container)).toHaveNoViolations();
     });
-    test('renders button with "New Consultation" text and dispatches event on click', () => {
+    test('renders button with "New consultation" text and dispatches event on click', () => {
       renderComponent({ isActionAreaVisible: false });
       const button = screen.getByRole('button');
       fireEvent.click(button);
 
       expect(mockDispatchConsultationStart).toHaveBeenCalled();
-      expect(button).toHaveTextContent('New Consultation');
+      expect(button).toHaveTextContent('New consultation');
     });
 
     test('says the consultation is open instead of showing a button', () => {

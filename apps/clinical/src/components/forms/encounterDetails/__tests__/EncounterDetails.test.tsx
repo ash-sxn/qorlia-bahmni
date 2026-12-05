@@ -241,7 +241,8 @@ describe('BasicForm', () => {
     selectedEncounterType: null,
     selectedVisitType: null,
     encounterParticipants: [],
-    consultationDate: new Date(),
+    // A fixed date: the summary snapshot shows it, so 'today' would fail every other day.
+    consultationDate: new Date('2026-11-21T10:00:00Z'),
     isConsultationDateReady: true,
     requestedEncounterType: null,
     isEncounterDetailsFormReady: true,
