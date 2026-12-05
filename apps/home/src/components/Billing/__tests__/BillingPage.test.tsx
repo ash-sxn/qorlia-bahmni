@@ -1156,9 +1156,7 @@ describe('Billing workspace', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Reconnect Billing' }),
     );
-    expect(
-      await screen.findByText('Sign in to billing once'),
-    ).toBeVisible();
+    expect(await screen.findByText('Sign in to billing once')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByText('QorliaQA Customer')).not.toBeInTheDocument();
     expect(applyCreditWorkflow).not.toHaveBeenCalled();
