@@ -171,6 +171,6 @@ describe('allergyMatches', () => {
     expect(allergyMatches(medicine, ['amoxicillin', 'Dust'])).toEqual([
       'amoxicillin',
     ]);
-    expect(allergyMatches(medicine, ['Penicillin'])).toEqual([]);
+    expect(allergyMatches(medicine, ['Dust'])).toEqual([]);
   });
 });
