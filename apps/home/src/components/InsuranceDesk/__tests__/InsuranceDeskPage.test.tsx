@@ -54,7 +54,7 @@ describe('InsuranceDeskPage', () => {
 
     expect(
       screen.getByText(
-        'Synthetic cases for development only. Not real patients, policies or claims.',
+        'Sample cases for the demo. Not real patients, policies or claims.',
       ),
     ).toBeInTheDocument();
   });
