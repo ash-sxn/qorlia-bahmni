@@ -153,7 +153,7 @@ exports[`AllergiesForm Snapshots should match snapshot with selected allergies 1
       </div>
     </div>
     <div
-      aria-label="Added Allergies"
+      aria-label="Added allergies"
       class="_box_1jr6a_1 allergiesBox cds--css-grid cds--css-grid--narrow cds--css-grid--full-width"
       data-testid="box-w-title"
       role="region"
@@ -161,7 +161,7 @@ exports[`AllergiesForm Snapshots should match snapshot with selected allergies 1
       <div
         class="_header_1jr6a_8 cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
       >
-        Added Allergies
+        Added allergies
       </div>
       <div
         class="cds--sm:col-span-4 cds--md:col-span-8 cds--lg:col-span-16 cds--xlg:col-span-16 cds--css-grid-column"
