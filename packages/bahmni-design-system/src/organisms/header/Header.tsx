@@ -1,4 +1,4 @@
-import { BAHMNI_HOME_PATH } from '@bahmni/services';
+import { BAHMNI_HOME_PATH, useTranslation } from '@bahmni/services';
 import {
   HeaderContainer,
   HeaderMenuButton,
@@ -46,6 +46,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
     userMenu,
     menuToggle,
   }) => {
+    const { t } = useTranslation();
     const hospitalBranding = getHospitalBranding();
     // Inside a Qorlia app the header also draws the shared side menu and top-bar
     // controls, unless the page brings its own section navigation.
@@ -169,7 +170,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
       return (
         <SideNav
           id="qorlia-side-navigation"
-          aria-label={'SIDE_NAVIGATION'}
+          aria-label={t('SIDE_NAVIGATION', { defaultValue: 'Main menu' })}
           expanded={mobile ? isMenuExpanded : isSideNavExpanded && !isRail}
           isPersistent
           isRail={isRail && !mobile}

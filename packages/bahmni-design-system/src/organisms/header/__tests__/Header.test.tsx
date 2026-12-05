@@ -144,6 +144,15 @@ describe('Header', () => {
       expect(screen.getByTestId('side-nav')).toBeInTheDocument();
     });
 
+    it('names the side menu in words, not a translation key', () => {
+      render(<Header {...defaultProps} />);
+
+      expect(screen.getByTestId('side-nav')).toHaveAttribute(
+        'aria-label',
+        'Main menu',
+      );
+    });
+
     it('uses correct aria-label on header', () => {
       render(<Header {...defaultProps} />);
 
