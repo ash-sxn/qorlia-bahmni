@@ -239,26 +239,13 @@ export function BillingPage() {
       }
       main={
         <main className={`${styles.page} ${styles.withSideNav}`}>
-          <p className={styles.eyebrow}>BILLING</p>
           <h1 ref={heading} tabIndex={-1}>
             {view === 'cashier' ? 'Cashier' : 'Accounting'}
           </h1>
           {view === 'cashier' ? (
             <p>Collect payments and print bills for patients.</p>
           ) : (
-            <>
-              <p>
-                Create draft quotations and review invoices and bill details in
-                your Qorlia workspace.
-              </p>
-              <p className={styles.note}>
-                Order confirmation follows native Billing settings and may post
-                invoices or deliver stock. Manual payment recording uses native
-                Billing reconciliation; online payments are not collected here.
-                Clinical and Billing have separate test datasets. No patient or
-                order synchronization is enabled between them yet.
-              </p>
-            </>
+            <p>Create draft quotations and review invoices and bill details.</p>
           )}
           {session.isFetching ? (
             <p role="status">Connecting to Billing...</p>
@@ -276,11 +263,8 @@ export function BillingPage() {
           !sessionError &&
           !loggedIn ? (
             <section className={styles.card}>
-              <h2>Connect your billing account</h2>
-              <p>
-                Your hospital sign-in is active. Billing uses its own staff
-                account and permissions.
-              </p>
+              <h2>Sign in to billing once</h2>
+              <p>Qorlia remembers it on this computer.</p>
               {expired ? <p>Please sign in to Billing to continue.</p> : null}
               <form onSubmit={signIn} className={styles.form}>
                 <TextInput

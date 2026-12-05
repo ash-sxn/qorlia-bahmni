@@ -484,7 +484,7 @@ describe('Billing workspace', () => {
       name: 'QA Cashier',
     });
     show();
-    await screen.findByText('Connect your billing account');
+    await screen.findByText('Sign in to billing once');
     fireEvent.change(screen.getByLabelText('Billing username'), {
       target: { value: 'cashier' },
     });
@@ -594,7 +594,7 @@ describe('Billing workspace', () => {
     (getInvoices as jest.Mock).mockRejectedValue(new BillingSessionExpired());
     show();
     expect(
-      await screen.findByText('Connect your billing account'),
+      await screen.findByText('Sign in to billing once'),
     ).toBeInTheDocument();
     expect(
       screen.queryByText('Invoices and credit notes'),
@@ -1157,7 +1157,7 @@ describe('Billing workspace', () => {
       await screen.findByRole('button', { name: 'Reconnect Billing' }),
     );
     expect(
-      await screen.findByText('Connect your billing account'),
+      await screen.findByText('Sign in to billing once'),
     ).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByText('QorliaQA Customer')).not.toBeInTheDocument();
