@@ -21,8 +21,14 @@
   var LANGUAGE_KEY = 'qorlia.voice.language';
 
   var config = null;
+  // The box the doctor selected last. Each phrase keeps the box that was selected
+  // while it was spoken, so a later click elsewhere cannot move its words.
   var target = null;
   var recorder = null;
+  // The page dictation started on. Leaving it (another patient, another tab of
+  // the consultation) stops dictation and drops words not yet placed.
+  var recordingHref = null;
+  var generation = 0;
   var queue = Promise.resolve();
   var pending = 0;
   var ui = {};
@@ -69,15 +75,32 @@
     function (event) {
       if (!ui.box || ui.box.contains(event.target) || !isEditable(event.target))
         return;
+      var changed = target !== event.target;
       target = event.target;
-      if (recorder) setStatus(listeningText());
+      if (recorder) {
+        // Words spoken from now on belong to the new box.
+        if (changed) recorder.cut();
+        setStatus(listeningText());
+      }
     },
     true,
   );
 
-  function insertText(text) {
+  function leftPage() {
+    if (!recorder || window.location.href === recordingHref) return;
+    generation += 1;
+    stop();
+    setStatus(
+      'Dictation stopped because another page opened. Words not yet placed were dropped.',
+      true,
+    );
+  }
+  window.addEventListener('hashchange', leftPage);
+  window.addEventListener('popstate', leftPage);
+
+  function insertText(text, into) {
     if (!text) return;
-    if (!target || !document.body.contains(target)) {
+    if (!into || !document.body.contains(into)) {
       setStatus(
         'Click into a notes box: the last words were not placed.',
         true,
@@ -85,16 +108,14 @@
       return;
     }
     var start =
-      target.selectionStart == null
-        ? target.value.length
-        : target.selectionStart;
-    var end = target.selectionEnd == null ? start : target.selectionEnd;
-    var before = target.value.slice(0, start);
+      into.selectionStart == null ? into.value.length : into.selectionStart;
+    var end = into.selectionEnd == null ? start : into.selectionEnd;
+    var before = into.value.slice(0, start);
     var spacer = before && !/\s$/.test(before) ? ' ' : '';
-    target.setRangeText(spacer + text, start, end, 'end');
+    into.setRangeText(spacer + text, start, end, 'end');
     // AngularJS reads the box on these events, so the consultation saves the text.
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    target.dispatchEvent(new Event('change', { bubbles: true }));
+    into.dispatchEvent(new Event('input', { bubbles: true }));
+    into.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function setStatus(message, isError) {
@@ -134,6 +155,7 @@
       case 'too_many':
         return 'Voice dictation limit reached for this hour. Please type for now.';
       case 'service_busy':
+      case 'too_many_at_once':
       case 'service_unreachable':
         return 'The speech service is busy. Try again in a minute.';
       case 'switched_off':
@@ -182,17 +204,25 @@
           started: Date.now(),
           lastVoice: 0,
           voiced: false,
+          target: target,
+          generation: generation,
         };
         media.ondataavailable = function (event) {
           if (event.data && event.data.size) parts.push(event.data);
         };
         media.onstop = function () {
-          if (segment.voiced && parts.length) {
+          if (
+            segment.voiced &&
+            parts.length &&
+            segment.generation === generation
+          ) {
             send(
               new Blob(parts, {
                 type: media.mimeType || mimeType || 'audio/webm',
               }),
               language,
+              segment.target,
+              segment.generation,
             );
           }
         };
@@ -201,8 +231,10 @@
       }
 
       var timer = window.setInterval(function () {
+        // Catches page changes that fire no hashchange or popstate event.
+        leftPage();
         var segment = state.segment;
-        if (!segment) return;
+        if (!segment || state.stopped) return;
         analyser.getFloatTimeDomainData(samples);
         var sum = 0;
         for (var i = 0; i < samples.length; i += 1)
@@ -210,6 +242,9 @@
         var level = Math.sqrt(sum / samples.length);
         var time = Date.now();
         if (level > 0.015) {
+          // A phrase started before any box was selected goes to the box
+          // selected when the doctor began speaking.
+          if (!segment.voiced && !segment.target) segment.target = target;
           segment.voiced = true;
           segment.lastVoice = time;
         }
@@ -223,6 +258,11 @@
 
       newSegment();
       return {
+        cut: function () {
+          if (state.stopped || !state.segment) return;
+          state.segment.media.stop();
+          newSegment();
+        },
         stop: function () {
           if (state.stopped) return;
           state.stopped = true;
@@ -237,7 +277,7 @@
     });
   }
 
-  function send(blob, language) {
+  function send(blob, language, into, sentGeneration) {
     pending += 1;
     render();
     var job = fetch(API + '/transcribe?lang=' + encodeURIComponent(language), {
@@ -259,14 +299,19 @@
       .then(function () {
         return job;
       })
-      .then(insertText, function (error) {
-        setStatus(errorText(error), true);
-        if (
-          error.message === 'not_signed_in' ||
-          error.message === 'consent_needed'
-        )
-          stop();
-      })
+      .then(
+        function (text) {
+          if (sentGeneration === generation) insertText(text, into);
+        },
+        function (error) {
+          setStatus(errorText(error), true);
+          if (
+            error.message === 'not_signed_in' ||
+            error.message === 'consent_needed'
+          )
+            stop();
+        },
+      )
       .then(function () {
         pending -= 1;
         render();
@@ -284,9 +329,16 @@
     var language = ui.language.value;
     remember(language);
     ui.button.disabled = true;
+    var startedOn = window.location.href;
     startRecording(language)
       .then(function (handle) {
+        // The doctor moved on while the browser asked for the microphone.
+        if (window.location.href !== startedOn) {
+          handle.stop();
+          return;
+        }
         recorder = handle;
+        recordingHref = startedOn;
         setStatus(listeningText());
       })
       .catch(function () {
