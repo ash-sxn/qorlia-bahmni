@@ -1,9 +1,11 @@
 import { get } from '@bahmni/services';
 import {
   currentMedicines,
+  durationInDays,
   getOccupiedBeds,
   latestVitals,
   VITAL_CONCEPTS,
+  variableDose,
   vitalsDue,
 } from '../wardService';
 
@@ -130,5 +132,62 @@ describe('wardService', () => {
       asNeeded: false,
       durationDays: null,
     });
+  });
+
+  it('reads Bahmni duration units such as Day(s), Week(s) and Month(s)', () => {
+    expect(durationInDays(5, 'Day(s)')).toBe(5);
+    expect(durationInDays(2, 'Week(s)')).toBe(14);
+    expect(durationInDays(1, 'Month(s)')).toBe(30);
+    expect(durationInDays(3, 'days')).toBe(3);
+    expect(durationInDays(1, 'week')).toBe(7);
+    expect(durationInDays(4, 'Hour(s)')).toBeNull();
+    expect(durationInDays(4, null)).toBeNull();
+    expect(durationInDays(null, 'Day(s)')).toBeNull();
+  });
+
+  it('accepts end and stop dates sent as text', () => {
+    const now = new Date('2026-11-20T10:00:00Z');
+    const order = (uuid: string, extra: object) => ({
+      drugOrder: {
+        uuid,
+        dateStopped: null,
+        autoExpireDate: null,
+        duration: 5,
+        durationUnits: 'Day(s)',
+        ...extra,
+      },
+    });
+    const medicines = currentMedicines(
+      [
+        order('later', { autoExpireDate: '2026-11-25T10:00:00Z' }),
+        order('ended', { autoExpireDate: '2026-11-19T10:00:00Z' }),
+        order('stopped', { dateStopped: '2026-11-19T10:00:00Z' }),
+      ],
+      now,
+    );
+    expect(medicines.map(({ uuid }) => uuid)).toEqual(['later']);
+    expect(medicines[0].durationDays).toBe(5);
+  });
+
+  it('shows variable dosing such as 1-0-1 when there is no single dose', () => {
+    const [medicine] = currentMedicines([
+      {
+        drugOrder: {
+          uuid: 'v',
+          dateStopped: null,
+          autoExpireDate: null,
+          drug: { name: 'Metformin 500 mg' },
+          dosingInstructions: {
+            dose: null,
+            doseUnits: 'Tablet(s)',
+            administrationInstructions:
+              '{"instructions":"After meals","morningDose":1,"afternoonDose":0,"eveningDose":1}',
+          },
+        },
+      },
+    ]);
+    expect(medicine.dose).toBe('1-0-1 Tablet(s)');
+    expect(variableDose('{"instructions":"As directed"}')).toBe('');
+    expect(variableDose('not json')).toBe('');
   });
 });
