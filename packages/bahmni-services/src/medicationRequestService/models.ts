@@ -25,6 +25,8 @@ export interface MedicationRequest {
     readonly value: number;
     readonly unit: string;
   };
+  /** Morning, afternoon and evening doses such as "1-0-1 Tablet(s)", when there is no single dose. */
+  readonly variableDose?: string;
   readonly frequency?: string;
   readonly route?: string;
   readonly duration?: {

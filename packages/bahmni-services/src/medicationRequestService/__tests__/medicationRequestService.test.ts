@@ -193,6 +193,37 @@ describe('medicationRequestService', () => {
       expect(medication.instructions).toBe('As directed');
     });
 
+    it('reads Day(s) units and morning, afternoon and evening doses in the legacy fallback', async () => {
+      (get as jest.Mock)
+        .mockRejectedValueOnce(
+          Object.assign(new Error('Server error'), { status: 500 }),
+        )
+        .mockResolvedValueOnce([
+          {
+            uuid: 'legacy-order-4',
+            drug: { name: 'Metformin 500 mg', uuid: 'drug-4' },
+            dosingInstructions: {
+              dose: null,
+              doseUnits: 'Tablet(s)',
+              frequency: null,
+              route: 'Oral',
+              administrationInstructions:
+                '{"instructions":"After meals","morningDose":1,"afternoonDose":0,"eveningDose":1}',
+            },
+            duration: 30,
+            durationUnits: 'Day(s)',
+            effectiveStartDate: '2026-10-26T10:10:06Z',
+          },
+        ]);
+
+      const [medication] = await getPatientMedications(patientUUID);
+
+      expect(medication.duration).toEqual({ duration: 30, durationUnit: 'd' });
+      expect(medication.dose).toBeUndefined();
+      expect(medication.variableDose).toBe('1-0-1 Tablet(s)');
+      expect(medication.instructions).toBe('After meals');
+    });
+
     it('turns the numeric dates older servers send into ISO dates', async () => {
       (get as jest.Mock)
         .mockRejectedValueOnce(

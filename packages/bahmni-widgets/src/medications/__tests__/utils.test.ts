@@ -33,6 +33,10 @@ describe('formatMedicationRequestDate', () => {
     expect(formatMedicationRequestDate('mo')).toBe('months');
     expect(formatMedicationRequestDate('a')).toBe('years');
   });
+
+  it('shows a unit it does not know as it came, never as undefined', () => {
+    expect(formatMedicationRequestDate('Day(s)' as 'd')).toBe('Day(s)');
+  });
 });
 
 describe('formatMedicationRequest', () => {
@@ -76,6 +80,30 @@ describe('formatMedicationRequest', () => {
       doseForm: undefined,
       fhirResource: fhirMedicationRequestMock,
     });
+  });
+
+  it('shows morning, afternoon and evening doses when there is no single dose', () => {
+    const input: MedicationRequest = {
+      id: '789',
+      name: 'Metformin 500 mg',
+      variableDose: '1-0-1 Tablet(s)',
+      duration: { duration: 30, durationUnit: 'd' },
+      status: MedicationStatus.Active,
+      quantity: { value: 0, unit: '' },
+      priority: 'routine',
+      startDate: '',
+      orderDate: '',
+      orderedBy: '',
+      instructions: '',
+      asNeeded: false,
+      isImmediate: false,
+      readOnly: true,
+      fhirResource: fhirMedicationRequestMock,
+    };
+
+    expect(formatMedicationRequest(input).dosage).toBe(
+      '1-0-1 Tablet(s) | 30 days',
+    );
   });
 
   it('handles missing optional fields gracefully', () => {

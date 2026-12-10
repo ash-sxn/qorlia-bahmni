@@ -442,9 +442,32 @@ const LEGACY_DURATION_UNIT_CODES: Record<string, string> = {
   years: 'a',
 };
 
+// Bahmni's own unit names end in "(s)", as in "Day(s)" and "Week(s)".
 const legacyDurationUnit = (value?: LegacyLabel): string => {
   const label = legacyLabel(value);
-  return LEGACY_DURATION_UNIT_CODES[label.toLowerCase()] ?? label;
+  const word = label
+    .trim()
+    .toLowerCase()
+    .replace(/\(s\)$/, '');
+  return LEGACY_DURATION_UNIT_CODES[word] ?? label;
+};
+
+// Variable dosing leaves the dose empty and keeps morning, afternoon and evening
+// doses in the administration instructions, shown as "1-0-1".
+const legacyVariableDose = (value?: string): string => {
+  if (!value?.trim().startsWith('{')) return '';
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    const parts = [
+      parsed.morningDose,
+      parsed.afternoonDose,
+      parsed.eveningDose,
+    ];
+    if (parts.every((part) => part === undefined || part === null)) return '';
+    return parts.map((part) => (typeof part === 'number' ? part : 0)).join('-');
+  } catch {
+    return '';
+  }
 };
 
 // Bahmni stores administration instructions as JSON, e.g. {"instructions":"As directed"}.
@@ -488,6 +511,15 @@ const legacyDate = (value?: string | number | null): string => {
   return typeof value === 'number' ? new Date(value).toISOString() : value;
 };
 
+const variableDoseText = (
+  dosing?: LegacyDrugOrder['dosingInstructions'],
+): string | undefined => {
+  if (typeof dosing?.dose === 'number') return undefined;
+  const pattern = legacyVariableDose(dosing?.administrationInstructions);
+  if (!pattern) return undefined;
+  return `${pattern} ${legacyLabel(dosing?.doseUnits)}`.trim();
+};
+
 /* eslint-disable @typescript-eslint/prefer-nullish-coalescing */
 const toReadOnlyMedication = (order: LegacyDrugOrder): MedicationRequest => {
   const dosing = order.dosingInstructions;
@@ -507,6 +539,7 @@ const toReadOnlyMedication = (order: LegacyDrugOrder): MedicationRequest => {
       typeof dosing?.dose === 'number'
         ? { value: dosing.dose, unit: legacyLabel(dosing.doseUnits) }
         : undefined,
+    variableDose: variableDoseText(dosing),
     frequency: legacyLabel(dosing?.frequency),
     route: legacyLabel(dosing?.route),
     duration:

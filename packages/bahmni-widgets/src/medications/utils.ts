@@ -99,6 +99,9 @@ export function formatMedicationRequestDate(
       return 'months';
     case 'a':
       return 'years';
+    default:
+      // A unit outside the list is shown as it came, never as "undefined".
+      return medication;
   }
 }
 
@@ -141,6 +144,8 @@ export function formatMedicationRequest(
 
   if (dose) {
     dosageParts.push(`${dose.value} ${dose.unit}`);
+  } else if (medication.variableDose) {
+    dosageParts.push(medication.variableDose);
   }
   if (frequency) {
     dosageParts.push(frequency);
