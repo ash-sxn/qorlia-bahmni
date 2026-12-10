@@ -376,6 +376,8 @@ export const WardsPage: React.FC = () => {
       ) : (
         <MedicineRound
           beds={occupied}
+          bedsLoading={wards.isPending || (Boolean(ward) && beds.isPending)}
+          bedsFailed={wards.isError || beds.isError}
           medicines={medicines.map((query) => query.data)}
         />
       )}

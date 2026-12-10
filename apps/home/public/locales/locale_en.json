@@ -729,6 +729,7 @@
   "WARDS_DOSE_OVERDUE": "Overdue",
   "WARDS_DOSE_GIVEN": "Given",
   "WARDS_DOSE_SKIPPED": "Not given",
+  "WARDS_DOSE_STOPPED": "Order stopped",
   "WARDS_BED": "Bed {{bed}}",
   "WARDS_GIVEN": "Given",
   "WARDS_NOT_GIVEN": "Not given",

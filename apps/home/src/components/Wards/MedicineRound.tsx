@@ -27,16 +27,29 @@ const clock = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-const dayBounds = (now: Date) => {
-  const from = new Date(now);
-  from.setHours(0, 0, 0, 0);
-  const to = new Date(from);
+const DAY_MS = 86_400_000;
+
+/**
+ * Slots are read from yesterday's midnight, so a dose left unrecorded late last
+ * night is still offered for 24 hours after its time. The window starts at a
+ * midnight so the query key stays the same all day.
+ */
+const roundBounds = (now: Date) => {
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const from = new Date(todayStart);
+  from.setDate(from.getDate() - 1);
+  const to = new Date(todayStart);
   to.setDate(to.getDate() + 1);
-  return { from, to };
+  return { todayStart, from, to };
 };
 
 interface MedicineRoundProps {
   beds: WardBed[];
+  /** True while the ward's beds are still loading. */
+  bedsLoading?: boolean;
+  /** True when the ward's beds could not be loaded. */
+  bedsFailed?: boolean;
   /** Current medicines per bed, in the same order as beds. */
   medicines: (CurrentMedicine[] | undefined)[];
 }
@@ -48,6 +61,8 @@ interface MedicineRoundProps {
  */
 export const MedicineRound: React.FC<MedicineRoundProps> = ({
   beds,
+  bedsLoading = false,
+  bedsFailed = false,
   medicines,
 }) => {
   const { t } = useTranslation();
@@ -55,7 +70,7 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
   const { practitioner } = useActivePractitioner();
   const providerUuid = practitioner?.uuid ?? '';
   const now = new Date();
-  const { from, to } = dayBounds(now);
+  const { todayStart, from, to } = roundBounds(now);
   const [askingWhy, setAskingWhy] = useState('');
   const [reason, setReason] = useState<string>(NOT_GIVEN_REASONS[0]);
   const [message, setMessage] = useState('');
@@ -101,7 +116,16 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
     })),
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['wards'] });
+  // Only the patient whose dose or order changed is read again.
+  const refresh = (patientUuid: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['wards', 'doses', patientUuid],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ['wards', 'scheduled-orders', patientUuid],
+      }),
+    ]);
 
   const record = useMutation({
     mutationFn: ({
@@ -126,7 +150,7 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
         }),
       );
       // Returned so the buttons stay disabled until the list is refreshed.
-      return refresh();
+      return refresh(slot.patientUuid);
     },
     onError: (_error, { slot }) => unmarkSent(`slot:${slot.uuid}`),
   });
@@ -144,9 +168,9 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
       scheduleOrder(
         buildSchedule(medicine, bed.patientUuid, providerUuid, hours),
       ),
-    onSuccess: () => {
+    onSuccess: (_data, { bed }) => {
       setMessage(t('WARDS_TIMES_SAVED'));
-      return refresh();
+      return refresh(bed.patientUuid);
     },
     onError: (_error, { medicine }) => unmarkSent(`order:${medicine.uuid}`),
   });
@@ -185,11 +209,19 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
   };
   const allSlots = slots.flatMap((query) => query.data ?? []);
   const open = allSlots
-    .filter((slot) => ['due', 'overdue'].includes(doseState(slot, now)))
+    .filter(
+      (slot) =>
+        ['due', 'overdue'].includes(doseState(slot, now)) &&
+        slot.time >= now.getTime() - DAY_MS,
+    )
     .sort((a, b) => a.time - b.time);
   const later = allSlots.filter((slot) => doseState(slot, now) === 'later');
   const recorded = allSlots
-    .filter((slot) => ['given', 'not-given'].includes(doseState(slot, now)))
+    .filter(
+      (slot) =>
+        ['given', 'not-given', 'stopped'].includes(doseState(slot, now)) &&
+        slot.time >= todayStart.getTime(),
+    )
     .sort((a, b) => b.time - a.time);
 
   const needTimes = beds.flatMap((bed, index) =>
@@ -210,6 +242,24 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
 
   const loading = slots.some((query) => query.isPending);
   const failed = slots.some((query) => query.isError);
+
+  const recordedLabel = (slot: DoseSlot) => {
+    const state = doseState(slot, now);
+    if (state === 'given') return t('WARDS_DOSE_GIVEN');
+    if (state === 'stopped') return t('WARDS_DOSE_STOPPED');
+    return t('WARDS_DOSE_SKIPPED');
+  };
+
+  if (bedsLoading) {
+    return <InlineLoading description={t('WARDS_LOADING')} />;
+  }
+  if (bedsFailed) {
+    return (
+      <p role="alert" className={today.error}>
+        {t('WARDS_ERROR')}
+      </p>
+    );
+  }
 
   const stateLabel = (slot: DoseSlot) =>
     doseState(slot, now) === 'overdue'
@@ -416,13 +466,13 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
           <ul className={styles.doseList}>
             {recorded.map((slot) => {
               const bed = bedOf(slot.patientUuid);
-              const given = doseState(slot, now) === 'given';
+              const skipped = doseState(slot, now) === 'not-given';
               return (
                 <li key={slot.uuid} className={styles.dose}>
                   <span className={styles.doseTime}>
                     <strong>{clock.format(slot.time)}</strong>
                     <span className={`${today.status} ${today.done}`}>
-                      {given ? t('WARDS_DOSE_GIVEN') : t('WARDS_DOSE_SKIPPED')}
+                      {recordedLabel(slot)}
                     </span>
                   </span>
                   <span>
@@ -444,7 +494,7 @@ export const MedicineRound: React.FC<MedicineRoundProps> = ({
                             ? clock.format(slot.recordedAt)
                             : '',
                         }),
-                      !given && slot.reason,
+                      skipped && slot.reason,
                     ]
                       .filter(Boolean)
                       .join(' · ')}

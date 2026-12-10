@@ -714,6 +714,7 @@
   "WARDS_DOSE_OVERDUE": "Atrasada",
   "WARDS_DOSE_GIVEN": "Administrada",
   "WARDS_DOSE_SKIPPED": "No administrada",
+  "WARDS_DOSE_STOPPED": "Orden suspendida",
   "WARDS_BED": "Cama {{bed}}",
   "WARDS_GIVEN": "Administrada",
   "WARDS_NOT_GIVEN": "No administrada",
