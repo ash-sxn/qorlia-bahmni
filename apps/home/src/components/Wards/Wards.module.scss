@@ -279,6 +279,18 @@
   color: #8c2f17;
 }
 
+.allergy,
+.allergyAlert {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--qorlia-muted, #58615b);
+}
+
+.allergyAlert {
+  color: #8c2f17;
+  font-weight: 600;
+}
+
 .saved {
   margin: 0;
   padding: 0.75rem 1rem;

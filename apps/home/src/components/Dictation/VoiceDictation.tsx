@@ -29,6 +29,7 @@ const ERROR_KEYS: Record<string, string> = {
   not_allowed: 'VOICE_ERROR_NOT_ALLOWED',
   too_many: 'VOICE_ERROR_LIMIT',
   service_busy: 'VOICE_ERROR_BUSY',
+  too_many_at_once: 'VOICE_ERROR_BUSY',
   service_unreachable: 'VOICE_ERROR_BUSY',
   switched_off: 'VOICE_ERROR_OFF',
   not_configured: 'VOICE_ERROR_OFF',
