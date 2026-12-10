@@ -464,3 +464,53 @@ it('opens on the day list with the views in a fixed order and Book appointment f
     screen.queryByRole('link', { name: 'Manage services' }),
   ).not.toBeInTheDocument();
 });
+
+it('marks video consultations and offers Join with the Bahmni link', () => {
+  (useMutation as jest.Mock).mockReturnValue({
+    mutate: jest.fn(),
+    isPending: false,
+    isError: false,
+  });
+  (useQuery as jest.Mock).mockImplementation(({ queryKey }) => ({
+    data:
+      queryKey[0] === 'appointment-list-day'
+        ? [
+            {
+              uuid: 'appointment-1',
+              patient: { uuid: 'patient-1', name: 'Demo Patient' },
+              status: 'Scheduled',
+              appointmentKind: 'Virtual',
+              teleconsultationLink: 'https://meet.example.org/abc',
+              startDateTime: Date.parse('2099-01-01T09:00:00Z'),
+            },
+            {
+              uuid: 'appointment-2',
+              patient: { uuid: 'patient-2', name: 'Walk In' },
+              status: 'Scheduled',
+              appointmentKind: 'Scheduled',
+              teleconsultationLink: 'https://meet.example.org/should-not-show',
+              startDateTime: Date.parse('2099-01-01T10:00:00Z'),
+            },
+          ]
+        : [],
+    isLoading: false,
+    isError: false,
+  }));
+  (useUserPrivilege as jest.Mock).mockReturnValue({
+    userPrivileges: [{ name: 'app:appointments' }],
+    isLoading: false,
+  });
+  render(
+    <MemoryRouter initialEntries={['/bahmni-v2/appointments/list']}>
+      <AppointmentListPage />
+    </MemoryRouter>,
+  );
+  const join = screen.getByRole('link', {
+    name: 'Join video call: Demo Patient',
+  });
+  expect(join).toHaveAttribute('href', 'https://meet.example.org/abc');
+  expect(
+    screen.queryByRole('link', { name: /Join video call: Walk In/ }),
+  ).toBeNull();
+  expect(screen.getAllByText('Video')).toHaveLength(1);
+});

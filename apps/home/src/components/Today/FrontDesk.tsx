@@ -2,9 +2,14 @@ import { Button, InlineLoading, Panel } from '@bahmni/design-system';
 import {
   type Appointment,
   getAppointmentsForDate,
+  videoCallLink,
   useTranslation,
 } from '@bahmni/services';
-import { type ShellNavItem, useHasPrivilege } from '@bahmni/widgets';
+import {
+  type ShellNavItem,
+  useHasPrivilege,
+  VideoCallActions,
+} from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import styles from './Today.module.scss';
@@ -112,7 +117,7 @@ export const FrontDesk: React.FC<FrontDeskProps> = ({ heading, items }) => {
         <table className={styles.queue}>
           <thead>
             <tr>
-              <th scope="col">{t('TODAY_COLUMN_TIME')}</th>
+              <th scope="col">{t('FRONTDESK_COLUMN_TIME')}</th>
               <th scope="col">{t('TODAY_COLUMN_PATIENT')}</th>
               <th scope="col">{t('FRONTDESK_COLUMN_SERVICE')}</th>
               <th scope="col">{t('TODAY_COLUMN_STATUS')}</th>
@@ -144,6 +149,12 @@ export const FrontDesk: React.FC<FrontDeskProps> = ({ heading, items }) => {
                     <span className={styles.meta}>
                       {appointment.provider.name}
                     </span>
+                  )}
+                  {appointment.appointmentKind === 'Virtual' && (
+                    <VideoCallActions
+                      link={videoCallLink(appointment)}
+                      patientName={appointment.patient.name}
+                    />
                   )}
                 </td>
                 <td>

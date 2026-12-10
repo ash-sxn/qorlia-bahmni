@@ -689,6 +689,7 @@
   "FRONTDESK_ERROR": "No se pudieron cargar las citas de hoy. Recargue la página.",
   "FRONTDESK_NONE_BOOKED": "No hay citas para hoy.",
   "FRONTDESK_NO_APPOINTMENTS_ACCESS": "Su cuenta no puede ver las citas.",
+  "FRONTDESK_COLUMN_TIME": "Hora",
   "FRONTDESK_COLUMN_SERVICE": "Servicio y médico",
   "FRONTDESK_STATUS_SCHEDULED": "Esperado",
   "FRONTDESK_STATUS_CHECKED_IN": "Llegó",

@@ -13,8 +13,13 @@ import {
   type Appointment,
   updateAppointmentStatus,
   useTranslation,
+  videoCallLink,
 } from '@bahmni/services';
-import { useUserPrivilege, UserGlobalAction } from '@bahmni/widgets';
+import {
+  useUserPrivilege,
+  UserGlobalAction,
+  VideoCallActions,
+} from '@bahmni/widgets';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -537,6 +542,18 @@ export const AppointmentListPage = () => {
                             <td>
                               {appointment.service?.name ??
                                 t('APPOINTMENTS_NOT_SPECIFIED')}
+                              {appointment.appointmentKind === 'Virtual' && (
+                                <div className={styles.videoCell}>
+                                  <span className={styles.videoTag}>
+                                    {t('APPOINTMENTS_VIDEO_TAG')}
+                                  </span>
+                                  <VideoCallActions
+                                    link={videoCallLink(appointment)}
+                                    patientName={appointment.patient.name}
+                                    joinOnly
+                                  />
+                                </div>
+                              )}
                             </td>
                             <td>
                               {appointment.provider?.name ??

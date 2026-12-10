@@ -5,8 +5,13 @@ import {
   hasPrivilege,
   searchAppointmentsByAttribute,
   useTranslation,
+  videoCallLink,
 } from '@bahmni/services';
-import { useUserPrivilege, UserGlobalAction } from '@bahmni/widgets';
+import {
+  useUserPrivilege,
+  UserGlobalAction,
+  VideoCallActions,
+} from '@bahmni/widgets';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { AppointmentTabs } from './AppointmentTabs';
@@ -477,8 +482,24 @@ export const IndexPage = () => {
                       </div>
                       <div>
                         <dt>{t('APPOINTMENTS_KIND')}</dt>
-                        <dd>{selectedAppointment.appointmentKind}</dd>
+                        <dd>
+                          {selectedAppointment.appointmentKind === 'Virtual'
+                            ? t('APPOINTMENTS_VIDEO_CONSULTATION')
+                            : selectedAppointment.appointmentKind}
+                        </dd>
                       </div>
+                      {selectedAppointment.appointmentKind === 'Virtual' && (
+                        <div className={styles.fullWidth}>
+                          <dt>{t('APPOINTMENTS_VIDEO_LINK')}</dt>
+                          <dd>
+                            <VideoCallActions
+                              link={videoCallLink(selectedAppointment)}
+                              patientName={selectedAppointment.patient.name}
+                              size="md"
+                            />
+                          </dd>
+                        </div>
+                      )}
                       <div>
                         <dt>{t('APPOINTMENTS_TIME')}</dt>
                         <dd>

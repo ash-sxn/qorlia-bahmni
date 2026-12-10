@@ -215,5 +215,11 @@
   "USER_GLOBAL_ACTION_GREETING": "Hi, {{name}}",
   "USER_GLOBAL_ACTION_LOADING": "Loading user menu",
   "USER_GLOBAL_ACTION_MENU": "User actions",
-  "USER_LOGOUT_GLOBAL_ACTION": "Logout"
+  "USER_LOGOUT_GLOBAL_ACTION": "Logout",
+  "APPOINTMENTS_VISIT_TYPE": "How will the patient be seen?",
+  "APPOINTMENTS_IN_PERSON": "In person",
+  "APPOINTMENTS_VIDEO_CONSULTATION": "Video consultation",
+  "APPOINTMENTS_VIDEO_CONSULTATION_HINT": "Bahmni makes the video link when you book. Share it with the patient from the appointment.",
+  "APPOINTMENTS_VIDEO_TAG": "Video",
+  "APPOINTMENTS_VIDEO_LINK": "Video link"
 }

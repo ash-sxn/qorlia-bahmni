@@ -25,7 +25,8 @@ export interface AppointmentBookingRequest {
   locationUuid: string;
   startDateTime: string;
   endDateTime: string;
-  appointmentKind: 'Scheduled';
+  /** Virtual makes Bahmni attach a video-call link to the appointment. */
+  appointmentKind: 'Scheduled' | 'Virtual';
   status: 'Scheduled' | 'Requested';
   providers: {
     uuid: string;
@@ -152,4 +153,10 @@ export interface CreateUnavailabilityRequest {
   startTime: string;
   endDate: string;
   endTime: string;
+}
+
+/** What Bahmni returns when a doctor starts an unscheduled video call. */
+export interface AdhocTeleconsultation {
+  uuid: string;
+  link: string;
 }

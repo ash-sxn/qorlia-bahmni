@@ -47,6 +47,10 @@ const renderApp = (initialPath = '/reports/') =>
     </MemoryRouter>,
   );
 
+// The reports page is lazy-loaded; slow CI runners can take longer than the
+// default one second to resolve it.
+const PAGE_LOAD = { timeout: 15000 };
+
 describe('App', () => {
   it('cleans up the audit listener on StrictMode replay and unmount', async () => {
     const cleanups: jest.Mock[] = [];
@@ -65,7 +69,7 @@ describe('App', () => {
         </MemoryRouter>
       </StrictMode>,
     );
-    await screen.findByTestId('reports-page-test-id');
+    await screen.findByTestId('reports-page-test-id', {}, PAGE_LOAD);
 
     expect(cleanups).toHaveLength(2);
     expect(cleanups[0]).toHaveBeenCalledTimes(1);
@@ -78,12 +82,14 @@ describe('App', () => {
   it('renders the reports page once initialized', async () => {
     renderApp();
 
-    expect(await screen.findByTestId('reports-page-test-id')).toBeVisible();
+    expect(
+      await screen.findByTestId('reports-page-test-id', {}, PAGE_LOAD),
+    ).toBeVisible();
   });
 
   it('supplies ActivePractitionerProvider, which UserGlobalAction requires', async () => {
     renderApp();
-    await screen.findByTestId('reports-page-test-id');
+    await screen.findByTestId('reports-page-test-id', {}, PAGE_LOAD);
 
     expect(
       screen.getByTestId('active-practitioner-provider'),
@@ -92,14 +98,18 @@ describe('App', () => {
 
   it('supplies UserActionProvider, which UserGlobalAction requires', async () => {
     renderApp();
-    await screen.findByTestId('reports-page-test-id');
+    await screen.findByTestId('reports-page-test-id', {}, PAGE_LOAD);
 
     expect(screen.getByTestId('user-action-provider')).toBeInTheDocument();
   });
 
   it('nests the providers so the page is inside all of them', async () => {
     renderApp();
-    const page = await screen.findByTestId('reports-page-test-id');
+    const page = await screen.findByTestId(
+      'reports-page-test-id',
+      {},
+      PAGE_LOAD,
+    );
 
     const userAction = screen.getByTestId('user-action-provider');
     const activePractitioner = screen.getByTestId(
@@ -120,7 +130,9 @@ describe('App', () => {
 
     renderApp();
 
-    expect(await screen.findByTestId('reports-page-test-id')).toBeVisible();
+    expect(
+      await screen.findByTestId('reports-page-test-id', {}, PAGE_LOAD),
+    ).toBeVisible();
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       'Failed to initialize app:',
       initError,

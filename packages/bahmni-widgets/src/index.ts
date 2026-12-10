@@ -147,3 +147,5 @@ export {
 } from './moduleTiles';
 
 export { deriveFormSchemaData } from './utils/Observations';
+export { VideoCallActions, whatsAppShareUrl } from './videoCall';
+export type { VideoCallActionsProps } from './videoCall';

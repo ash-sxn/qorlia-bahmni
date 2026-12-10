@@ -199,7 +199,9 @@ export interface Appointment {
   status: string;
   comments: string | null;
   additionalInfo: string | null;
-  teleconsultation: string | null;
+  teleconsultation: string | boolean | null;
+  /** Set by Bahmni for Virtual appointments, from its video-server URL pattern. */
+  teleconsultationLink?: string | null;
   providers: Provider[];
   reasons: Reason[];
 }

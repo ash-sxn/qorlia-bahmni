@@ -20,6 +20,8 @@ export const APPOINTMENT_SAVE_URL = OPENMRS_REST_V1 + '/appointment';
 export const APPOINTMENT_DAY_URL = APPOINTMENT_SAVE_URL + '/all';
 export const APPOINTMENT_LEGACY_SEARCH_URL = APPOINTMENT_SAVE_URL + '/search';
 export const APPOINTMENT_CONFLICTS_URL = APPOINTMENTS_URL + '/conflicts';
+export const ADHOC_TELECONSULTATION_URL =
+  OPENMRS_REST_V1 + '/adhocTeleconsultation/generateAdhocTeleconsultationLink';
 export const APPOINTMENT_SUMMARY_URL =
   OPENMRS_REST_V1 + '/appointment/appointmentSummary';
 
