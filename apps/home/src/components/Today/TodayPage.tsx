@@ -204,7 +204,11 @@ export const TodayPage: React.FC = () => {
                 </td>
                 <td className={styles.action}>
                   {isWaiting(entry) ? (
-                    <ButtonLink size="md" to={consultationHref(entry)}>
+                    <ButtonLink
+                      size="md"
+                      kind="tertiary"
+                      to={consultationHref(entry)}
+                    >
                       {t('TODAY_START')}
                     </ButtonLink>
                   ) : (
