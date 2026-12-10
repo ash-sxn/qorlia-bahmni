@@ -64,7 +64,7 @@ describe('ReferralDirectoryPage', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Review build: these entries are made-up examples, not real doctors or hospitals.',
+        'Sample entries for the demo. These are made-up examples, not real doctors or hospitals.',
       ),
     ).toBeInTheDocument();
     expect(entries()).toHaveLength(syntheticReferrals.length);
