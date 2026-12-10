@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React from 'react';
 import { VideoCallActions, whatsAppShareUrl } from '../VideoCallActions';
 
 const LINK = 'https://meet.example.org/abc-123';
@@ -67,6 +66,8 @@ describe('VideoCallActions', () => {
   );
 
   it('encodes the WhatsApp text', () => {
-    expect(whatsAppShareUrl('a & b?')).toBe('https://wa.me/?text=a%20%26%20b%3F');
+    expect(whatsAppShareUrl('a & b?')).toBe(
+      'https://wa.me/?text=a%20%26%20b%3F',
+    );
   });
 });

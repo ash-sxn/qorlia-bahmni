@@ -1,6 +1,6 @@
-import { Button } from '@carbon/react';
-import { Copy, Share, VideoChat } from '@carbon/icons-react';
 import { safeWebLink, useTranslation } from '@bahmni/services';
+import { Copy, Share, VideoChat } from '@carbon/icons-react';
+import { Button } from '@carbon/react';
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './VideoCallActions.module.scss';
 

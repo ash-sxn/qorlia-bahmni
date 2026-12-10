@@ -497,7 +497,7 @@ it('marks video consultations and offers Join with the Bahmni link', () => {
     isError: false,
   }));
   (useUserPrivilege as jest.Mock).mockReturnValue({
-    userPrivileges: [],
+    userPrivileges: [{ name: 'app:appointments' }],
     isLoading: false,
   });
   render(

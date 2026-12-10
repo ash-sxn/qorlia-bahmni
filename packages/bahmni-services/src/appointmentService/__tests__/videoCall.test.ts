@@ -39,9 +39,9 @@ describe('video consultation links', () => {
 
   it('asks Bahmni for an ad hoc link for the patient and doctor', async () => {
     (get as jest.Mock).mockResolvedValue({ uuid: 'id', link: 'https://x/y' });
-    await expect(startAdhocVideoCall('patient-1', 'provider-1')).resolves.toEqual(
-      { uuid: 'id', link: 'https://x/y' },
-    );
+    await expect(
+      startAdhocVideoCall('patient-1', 'provider-1'),
+    ).resolves.toEqual({ uuid: 'id', link: 'https://x/y' });
     expect(get).toHaveBeenCalledWith(
       expect.stringContaining(
         '/adhocTeleconsultation/generateAdhocTeleconsultationLink?patientUuid=patient-1&provider=provider-1',
