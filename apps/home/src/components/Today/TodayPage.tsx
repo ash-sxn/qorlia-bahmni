@@ -48,7 +48,8 @@ const firstName = (display?: string) =>
  */
 export const TodayPage: React.FC = () => {
   const { t } = useTranslation();
-  const canConsult = useHasPrivilege('app:clinical');
+  // The same privilege that lands someone on this queue (landingFor).
+  const canConsult = useHasPrivilege('app:clinical:consultationTab');
   const { practitioner, user } = useActivePractitioner();
   const { items, privilegeNames } = useShellNavigation(
     [],

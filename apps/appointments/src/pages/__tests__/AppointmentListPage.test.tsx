@@ -1,6 +1,6 @@
 import type { Appointment } from '@bahmni/services';
 import { useUserPrivilege } from '@bahmni/widgets';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -513,4 +513,95 @@ it('marks video consultations and offers Join with the Bahmni link', () => {
     screen.queryByRole('link', { name: /Join video call: Walk In/ }),
   ).toBeNull();
   expect(screen.getAllByText('Video')).toHaveLength(1);
+});
+
+it('shows loading and error states for the booking form and keeps it mounted across days', () => {
+  (useMutation as jest.Mock).mockReturnValue({
+    mutate: jest.fn(),
+    isPending: false,
+    isError: false,
+  });
+  let summaryState: { isLoading: boolean; isError: boolean } = {
+    isLoading: true,
+    isError: false,
+  };
+  (useQuery as jest.Mock).mockImplementation(({ queryKey }) =>
+    queryKey[0] === 'appointment-summary-day'
+      ? { data: undefined, ...summaryState }
+      : { data: [], isLoading: false, isError: false },
+  );
+  (useUserPrivilege as jest.Mock).mockReturnValue({
+    userPrivileges: [
+      { name: 'app:appointments' },
+      { name: 'app:appointments:manageAppointmentsTab' },
+      { name: 'Manage Appointments' },
+    ],
+    isLoading: false,
+  });
+  const page = () => (
+    <MemoryRouter initialEntries={['/bahmni-v2/appointments/']}>
+      <AppointmentListPage />
+    </MemoryRouter>
+  );
+  const { rerender } = render(page());
+  expect(screen.queryByText('Loading appointments...')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Book appointment' }));
+  expect(screen.getByText('Loading appointments...')).toHaveAttribute(
+    'role',
+    'status',
+  );
+
+  summaryState = { isLoading: false, isError: true };
+  rerender(page());
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Services, locations or providers could not be loaded. Please try again.',
+  );
+
+  const summaryOptions = (useQuery as jest.Mock).mock.calls
+    .map(([options]) => options)
+    .filter((options) => options.queryKey[0] === 'appointment-summary-day')
+    .at(-1);
+  expect(summaryOptions.placeholderData).toBe(keepPreviousData);
+});
+
+it('shows Not specified for a waitlisted appointment without a start time', () => {
+  (useMutation as jest.Mock).mockReturnValue({
+    mutate: jest.fn(),
+    isPending: false,
+    isError: false,
+  });
+  (useQuery as jest.Mock).mockImplementation(({ queryKey }) => ({
+    data:
+      queryKey[0] === 'appointment-waitlist'
+        ? [
+            {
+              uuid: 'appointment-1',
+              patient: { uuid: 'patient-1', name: 'Waiting Patient' },
+              service: { name: 'ENT OPD Consultation' },
+              provider: { name: 'Demo Provider' },
+              location: { name: 'OPD-1' },
+              status: 'WaitList',
+              startDateTime: null,
+            },
+          ]
+        : [],
+    isLoading: false,
+    isError: false,
+  }));
+  (useUserPrivilege as jest.Mock).mockReturnValue({
+    userPrivileges: [{ name: 'app:appointments' }],
+    isLoading: false,
+  });
+  render(
+    <MemoryRouter initialEntries={['/bahmni-v2/appointments/awaiting']}>
+      <AppointmentListPage />
+    </MemoryRouter>,
+  );
+
+  const row = screen.getByRole('row', { name: /Waiting Patient/ });
+  expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(
+    'Not specified',
+  );
+  expect(row).not.toHaveTextContent('1970');
 });

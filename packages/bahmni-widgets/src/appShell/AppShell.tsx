@@ -5,6 +5,7 @@ import {
 } from '@bahmni/design-system';
 import { type Module, useTranslation } from '@bahmni/services';
 import React, { ReactNode, useContext, useMemo } from 'react';
+import { useHref, useInRouterContext, useLocation } from 'react-router-dom';
 import { LocationContext } from '../location/LocationContext';
 import { LocationProvider } from '../location/LocationProvider';
 import { LocationSelector } from '../location/LocationSelector';
@@ -43,16 +44,13 @@ export interface ShellProviderProps {
   onSearch?: (query: string) => void;
 }
 
-/**
- * Gives every Header below it the Qorlia frame: the side menu of this user's work,
- * patient search, location and the user menu. Wrap each app's routes in it.
- */
-export const ShellProvider: React.FC<ShellProviderProps> = ({
+const ShellChrome: React.FC<ShellProviderProps & { pathname: string }> = ({
   children,
   activeNavId,
   extraModules,
   reviewUrls,
   onSearch = searchRecords,
+  pathname,
 }) => {
   const { t } = useTranslation();
   const { items } = useShellNavigation(extraModules, reviewUrls);
@@ -62,12 +60,7 @@ export const ShellProvider: React.FC<ShellProviderProps> = ({
     const canSearch = items.some((item) => item.id === PATIENTS_ID);
     return {
       items,
-      currentId:
-        activeNavId ??
-        activeItemId(
-          items,
-          typeof window === 'undefined' ? '' : window.location.pathname,
-        ),
+      currentId: activeNavId ?? activeItemId(items, pathname),
       groupLabels: {
         work: label('SHELL_GROUP_WORK', 'Daily work'),
         hospital: label('SHELL_GROUP_HOSPITAL', 'Hospital'),
@@ -89,7 +82,7 @@ export const ShellProvider: React.FC<ShellProviderProps> = ({
       ],
       userMenu: <UserGlobalAction />,
     };
-  }, [items, activeNavId, onSearch, t]);
+  }, [items, activeNavId, onSearch, t, pathname]);
 
   return (
     <QorliaShellContext.Provider value={chrome}>
@@ -97,6 +90,27 @@ export const ShellProvider: React.FC<ShellProviderProps> = ({
     </QorliaShellContext.Provider>
   );
 };
+
+/** Follows in-app navigation, so the current menu item changes with the page. */
+const RoutedShellChrome: React.FC<ShellProviderProps> = (props) => {
+  // The full path, router basename included, as the menu links are written.
+  const pathname = useHref({ pathname: useLocation().pathname });
+  return <ShellChrome {...props} pathname={pathname} />;
+};
+
+/**
+ * Gives every Header below it the Qorlia frame: the side menu of this user's work,
+ * patient search, location and the user menu. Wrap each app's routes in it.
+ */
+export const ShellProvider: React.FC<ShellProviderProps> = (props) =>
+  useInRouterContext() ? (
+    <RoutedShellChrome {...props} />
+  ) : (
+    <ShellChrome
+      {...props}
+      pathname={typeof window === 'undefined' ? '' : window.location.pathname}
+    />
+  );
 
 export interface AppShellProps extends ShellProviderProps {
   /** Hides the side menu, for print-first or full-width work screens. */

@@ -20,7 +20,12 @@ import {
   UserGlobalAction,
   VideoCallActions,
 } from '@bahmni/widgets';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
@@ -121,6 +126,8 @@ export const AppointmentListPage = () => {
       return getAppointmentSummary(start.toISOString(), end.toISOString());
     },
     enabled: bookingOpen,
+    // Keep the open form mounted (and its input) while another day loads.
+    placeholderData: keepPreviousData,
   });
   const transitionConfig = useQuery({
     queryKey: ['legacy-appointment-actions'],
@@ -296,6 +303,16 @@ export const AppointmentListPage = () => {
               {bookingMessage && (
                 <p role="status" className={styles.successMessage}>
                   {bookingMessage}
+                </p>
+              )}
+              {bookingOpen && bookingServices.isLoading && (
+                <p className={styles.message} role="status">
+                  {t('APPOINTMENTS_LOADING')}
+                </p>
+              )}
+              {bookingOpen && bookingServices.isError && (
+                <p className={styles.message} role="alert">
+                  {t('APPOINTMENTS_BOOKING_REFERENCE_ERROR')}
                 </p>
               )}
               {bookingOpen && bookingServices.data && (
@@ -518,10 +535,13 @@ export const AppointmentListPage = () => {
                         {rows.map((appointment) => (
                           <tr key={appointment.uuid}>
                             <td>
-                              {new Intl.DateTimeFormat(undefined, {
-                                dateStyle: awaiting ? 'medium' : undefined,
-                                timeStyle: 'short',
-                              }).format(new Date(appointment.startDateTime))}
+                              {/* Waitlisted requests can have no start yet. */}
+                              {appointment.startDateTime
+                                ? new Intl.DateTimeFormat(undefined, {
+                                    dateStyle: awaiting ? 'medium' : undefined,
+                                    timeStyle: 'short',
+                                  }).format(new Date(appointment.startDateTime))
+                                : t('APPOINTMENTS_NOT_SPECIFIED')}
                             </td>
                             {!awaiting && (
                               <td>

@@ -21,10 +21,16 @@ const VISIT_PAGE_SIZE = 100;
 /** A safety stop, so a server that keeps sending "next" cannot loop forever. */
 const MAX_VISIT_PAGES = 50;
 
-/** Every visit that started on the day of `day`, for the whole hospital, closed visits included. */
-export const getVisitsForDay = async (day: Date): Promise<OverviewVisit[]> => {
+/**
+ * Every visit that started on the day of `day`, for the whole hospital, closed visits included.
+ * `view` picks the REST representation; the caller's type `T` must match it.
+ */
+export const getVisitsForDay = async <T = OverviewVisit>(
+  day: Date,
+  view: string = VISIT_VIEW,
+): Promise<T[]> => {
   const { start, end } = dayBounds(day);
-  const visits: OverviewVisit[] = [];
+  const visits: T[] = [];
 
   for (let page = 0; page < MAX_VISIT_PAGES; page += 1) {
     const params = new URLSearchParams({
@@ -32,12 +38,12 @@ export const getVisitsForDay = async (day: Date): Promise<OverviewVisit[]> => {
       // toStartDate includes its own moment, so stop one millisecond before the next day.
       toStartDate: localDateTime(new Date(end.getTime() - 1)),
       includeInactive: 'true',
-      v: VISIT_VIEW,
+      v: view,
       limit: String(VISIT_PAGE_SIZE),
       // Continue from what has arrived, in case the server sends smaller pages than asked.
       startIndex: String(visits.length),
     });
-    const response = await get<RestPage<OverviewVisit>>(
+    const response = await get<RestPage<T>>(
       `${OPENMRS_REST_V1}/visit?${params}`,
     );
     visits.push(...response.results);

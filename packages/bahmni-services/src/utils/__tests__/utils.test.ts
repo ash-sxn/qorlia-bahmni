@@ -1432,7 +1432,20 @@ describe('isSafeNavigationUrl', () => {
     'vbscript:msgbox(1)',
     '//evil.example/steal',
     '',
-  ])('refuses %s', (url) => {
+    '/\\evil.example',
+    '\\\\evil.example',
+    '\\evil.example',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/bahmni-v2/\u0000home',
+    '/bahmni-v2/\u007fhome',
+  ])('refuses %j', (url) => {
     expect(isSafeNavigationUrl(url)).toBe(false);
+  });
+
+  it('allows a normal in-app path and keeps paths on this site', () => {
+    expect(isSafeNavigationUrl('/bahmni-v2/home')).toBe(true);
+    expect(isSafeNavigationUrl('/bahmni-v2/home?q=a b#top')).toBe(true);
+    expect(isSafeNavigationUrl(' /bahmni-v2/home ')).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import React from 'react';
 import { useLocation } from './LocationContext';
 import styles from './styles/LocationSelector.module.scss';
 
+// Used in every app, so each HOME_* key carries English for apps without it.
 export const LocationSelector: React.FC = () => {
   const { t } = useTranslation();
   const { location, setLocation, availableLocations, loading, error } =
@@ -17,7 +18,10 @@ export const LocationSelector: React.FC = () => {
 
   if (loading) {
     return (
-      <div role="status" aria-label={t('HOME_LOADING')}>
+      <div
+        role="status"
+        aria-label={t('HOME_LOADING', { defaultValue: 'Loading' })}
+      >
         <SkeletonPlaceholder className={styles.skeleton} />
       </div>
     );
@@ -34,7 +38,9 @@ export const LocationSelector: React.FC = () => {
   if (!location) {
     return (
       <div className={styles.noLocation} role="status">
-        {t('HOME_NO_LOCATION_SELECTED')}
+        {t('HOME_NO_LOCATION_SELECTED', {
+          defaultValue: 'No location selected',
+        })}
       </div>
     );
   }

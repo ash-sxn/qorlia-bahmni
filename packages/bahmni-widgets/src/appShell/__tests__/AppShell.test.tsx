@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { AppShell } from '../AppShell';
 import { useShellNavigation } from '../useShellNavigation';
 
@@ -82,6 +83,44 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Sync console' })).toHaveAttribute(
       'href',
       '/atomfeed-console',
+    );
+  });
+
+  it('moves the current menu item when the app navigates', async () => {
+    const user = userEvent.setup();
+    const GoToBilling = () => {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate('/home/billing')}>
+          Go to billing
+        </button>
+      );
+    };
+    render(
+      <MemoryRouter
+        basename="/bahmni-v2"
+        initialEntries={['/bahmni-v2/home/records/patient-1']}
+      >
+        <AppShell>
+          <GoToBilling />
+        </AppShell>
+      </MemoryRouter>,
+    );
+
+    const menu = within(screen.getByRole('navigation', { name: 'Main menu' }));
+    expect(menu.getByRole('link', { name: 'Patients' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Go to billing' }));
+
+    expect(menu.getByRole('link', { name: 'Billing' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(menu.getByRole('link', { name: 'Patients' })).not.toHaveAttribute(
+      'aria-current',
     );
   });
 

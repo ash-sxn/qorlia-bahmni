@@ -229,7 +229,8 @@ const ServiceForm = ({
       await queryClient.invalidateQueries({
         queryKey: ['appointment-summary'],
       });
-      navigate('/bahmni-v2/appointments/admin/services');
+      // The router basename already carries /bahmni-v2.
+      navigate('/appointments/admin/services');
     } catch {
       setError(t('ADMIN_SERVICE_SAVE_ERROR'));
     } finally {

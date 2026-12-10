@@ -323,7 +323,11 @@ describe('LocationProvider - Persistence', () => {
       'Failed to update session location:',
       expect.any(Error),
     );
-    expect(showWarningSpy).toHaveBeenCalled();
+    // The test translations have no HOME_* keys, as in apps other than Home.
+    expect(showWarningSpy).toHaveBeenCalledWith(
+      'Location Sync Warning',
+      'Location change saved locally but failed to sync to server.',
+    );
 
     consoleWarnSpy.mockRestore();
   });
