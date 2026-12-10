@@ -1,6 +1,7 @@
 import {
   checkAgainstDictation,
   diagnosisWasSaid,
+  medicinesNotSaid,
 } from '../checkAgainstDictation';
 import { parseDictation } from '../parseDictation';
 
@@ -53,5 +54,17 @@ describe('checkAgainstDictation', () => {
     expect(diagnosisWasSaid('Acute tonsillitis', said)).toBe(true);
     expect(diagnosisWasSaid('Diabetes mellitus', said)).toBe(false);
     expect(diagnosisWasSaid('', said)).toBe(true);
+  });
+
+  it('finds medicines written into other sections that were never said', () => {
+    const said =
+      'bukhar teen din se. advice paani zyada piyo, ibuprofen mat lena.';
+    expect(
+      medicinesNotSaid(
+        'Plenty of fluids. Avoid ibuprofen. Continue Tab Telma 40 and Augmentin.',
+        said,
+      ),
+    ).toEqual(['Telma', 'Augmentin']);
+    expect(medicinesNotSaid('Plenty of fluids, rest', said)).toEqual([]);
   });
 });

@@ -135,6 +135,11 @@ const MEDICINES: [string, string][] = [
   ['एल्बेंडाजोल', 'Albendazole'],
 ];
 
+/** English names of the medicines above, for checks that look for medicine names. */
+export const KNOWN_MEDICINE_NAMES = [
+  ...new Set(MEDICINES.map(([, english]) => english)),
+];
+
 const FREQUENCIES: [RegExp, string][] = [
   [/(?:ज़रूरत|जरूरत) (?:पड़ने|पडने|होने) पर/u, 'SOS'],
   [/दर्द होने पर|बुखार होने पर/u, 'SOS'],
@@ -186,20 +191,16 @@ export const normaliseHindiMedicineLine = (line: string): string => {
   for (const [pattern, code] of FREQUENCIES) {
     text = text.replace(new RegExp(fold(pattern.source), 'gu'), ` ${code} `);
   }
-  // "Two drops" before the frequency is the dose, which the reader does not need.
-  text = text.replace(
-    new RegExp(`(${NUMBER_WORD})(?: \\1)? (?:बूंद|बूँद|चम्मच)`, 'gu'),
-    '',
-  );
-  // Three numbers in a row are the morning, afternoon and night doses.
+  // "Two drops" or "one spoon" is the dose. It is kept, so the print shows it.
   text = text.replace(
     new RegExp(
-      `(^|\\s)(${NUMBER_WORD}) (${NUMBER_WORD}) (${NUMBER_WORD})${END}`,
+      `(^|\\s)(${NUMBER_WORD}|\\d+)(?: \\2)? (बूंद|बूँद|चम्मच)${END}`,
       'gu',
     ),
-    (_, before: string, a: string, b: string, c: string) =>
-      `${before}${numberOf(a)}-${numberOf(b)}-${numberOf(c)}`,
+    (_, before: string, n: string, unit: string) =>
+      `${before}${numberOf(n)} ${unit === 'चम्मच' ? 'tsp' : 'drops'}`,
   );
+  // How long comes first, so "एक शून्य एक पांच दिन" keeps its five days.
   text = text.replace(
     new RegExp(
       `(^|\\s)(${NUMBER_WORD}|\\d+) (${Object.keys(UNITS).map(fold).join('|')})${END}`,
@@ -208,9 +209,26 @@ export const normaliseHindiMedicineLine = (line: string): string => {
     (_, before: string, n: string, unit: string) =>
       `${before}x ${numberOf(n)} ${UNITS[unit] ?? 'days'}`,
   );
+  // Three numbers in a row are the morning, afternoon and night doses. Four small
+  // ones add the evening. Any other run is left for the doctor to read.
+  text = text.replace(
+    new RegExp(
+      `(^|\\s)((?:${NUMBER_WORD})(?: (?:${NUMBER_WORD})){2,})${END}`,
+      'gu',
+    ),
+    (run: string, before: string, words: string) => {
+      const doses = words.split(' ').map(numberOf);
+      const small = doses.every((dose) => /^(?:0|1|2|½)$/.test(dose));
+      if (doses.length === 3 || (doses.length === 4 && small)) {
+        return `${before}${doses.join('-')}`;
+      }
+      return run;
+    },
+  );
   text = text
     .replace(/खाने के बाद/gu, 'after food')
-    .replace(/खाने से पहले|नाश्ते से पहले/gu, 'before food')
+    .replace(/खाने से पहले/gu, 'before food')
+    .replace(/नाश्ते से पहले/gu, 'before breakfast')
     .replace(/खाली पेट/gu, 'empty stomach');
   text = replaceTerms(text, FORMS);
   text = replaceTerms(text, MEDICINES);

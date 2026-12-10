@@ -119,7 +119,9 @@ describe('Tidy with AI on the dictation page', () => {
     ).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Turn into a note' }));
     expect(
-      screen.getByText(/the text in the dictation box is sent to Sarvam AI/),
+      screen.getByText(
+        /switched on and you press Turn into a note, the text is sent to Sarvam AI/,
+      ),
     ).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/tidy'))).toBe(
       false,

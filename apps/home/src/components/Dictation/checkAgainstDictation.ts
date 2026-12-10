@@ -3,7 +3,8 @@
  * said. The tidy may only rewrite; anything on the line that cannot be found in the
  * part of the dictation about that medicine is reported, so the doctor looks at it.
  */
-import type { MedicineLine } from './parseDictation';
+import { KNOWN_MEDICINE_NAMES } from './hindiMedicine';
+import { ALLERGY_GROUPS, MedicineLine } from './parseDictation';
 
 export type UnsupportedPart =
   | 'name'
@@ -76,7 +77,7 @@ const findName = (name: string, said: string[]) => {
   // The closest match wins, so "90 metformin" does not beat "metformin".
   let best = { index: -1, cost: allowed + 1 };
   for (let index = 0; index < said.length; index++) {
-    for (const span of [1, 2]) {
+    for (const span of [1, 2, 3]) {
       const cost = distance(said.slice(index, index + span).join(''), target);
       if (cost < best.cost) best = { index, cost };
     }
@@ -156,4 +157,33 @@ export const diagnosisWasSaid = (diagnosis: string, dictation: string) => {
   const named = words(diagnosis).filter((word) => word.length >= 4);
   if (named.length === 0) return true;
   return named.some((word) => findName(word, said) >= 0);
+};
+
+// Medicine names the reader knows, as single words, for spotting a medicine written
+// into the complaints, findings or advice.
+const MEDICINE_WORDS = new Set(
+  [...KNOWN_MEDICINE_NAMES, ...Object.keys(ALLERGY_GROUPS)]
+    .map((name) => name.split(' ')[0].toLowerCase())
+    .filter((word) => word.length >= 4),
+);
+const FORM_THEN_NAME =
+  /(?:^|[^\p{L}])(?:tab|tablet|cap|capsule|syp|syrup|inj|injection|oint|ointment|drops?)\.?\s+(\p{L}[\p{L}\p{N}-]{2,})/giu;
+
+/**
+ * Medicines named in a note section (complaints, findings or advice) that were not in
+ * what the doctor said: a known medicine name, or any word after a form word such as
+ * "Tab". The AI tidy may only rewrite, so these are for the doctor to check.
+ */
+export const medicinesNotSaid = (section: string, dictation: string) => {
+  const said = words(dictation);
+  const named = new Map<string, string>();
+  for (const match of section.matchAll(FORM_THEN_NAME)) {
+    named.set(match[1].toLowerCase(), match[1]);
+  }
+  for (const word of section.split(/[^\p{L}\p{N}]+/u)) {
+    if (MEDICINE_WORDS.has(word.toLowerCase())) {
+      named.set(word.toLowerCase(), word);
+    }
+  }
+  return [...named.values()].filter((name) => findName(name, said) < 0);
 };
