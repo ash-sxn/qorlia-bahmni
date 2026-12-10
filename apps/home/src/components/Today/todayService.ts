@@ -1,4 +1,4 @@
-import { get, OPENMRS_REST_V1 } from '@bahmni/services';
+import { getVisitsForDay } from '../HospitalOverview/overviewService';
 
 /** One patient in today's outpatient queue. */
 export interface QueueEntry {
@@ -32,20 +32,15 @@ interface RestVisit {
 const NOT_OUTPATIENT = /^(ipd|inpatient)$/i;
 const CONSULTATION = /consultation/i;
 
-const startOfToday = (now: Date) => {
-  const day = new Date(now);
-  day.setHours(0, 0, 0, 0);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T00:00:00`;
-};
+const QUEUE_VIEW =
+  'custom:(uuid,startDatetime,stopDatetime,visitType:(display),patient:(uuid,display,person:(age,gender,display)),encounters:(encounterType:(display)))';
 
 /** Today's outpatient visits across the hospital, oldest first. */
 export const getTodayQueue = async (
   now: Date = new Date(),
 ): Promise<QueueEntry[]> => {
-  const { results } = await get<{ results: RestVisit[] }>(
-    `${OPENMRS_REST_V1}/visit?includeInactive=true&fromStartDate=${encodeURIComponent(startOfToday(now))}&limit=200&v=custom:(uuid,startDatetime,stopDatetime,visitType:(display),patient:(uuid,display,person:(age,gender,display)),encounters:(encounterType:(display)))`,
-  );
+  // Paged and sent with the local UTC offset, like the hospital overview.
+  const results = await getVisitsForDay<RestVisit>(now, QUEUE_VIEW);
   return results
     .filter((visit) => !NOT_OUTPATIENT.test(visit.visitType.display))
     .map((visit) => ({

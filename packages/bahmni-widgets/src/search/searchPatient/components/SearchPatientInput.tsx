@@ -19,6 +19,8 @@ interface SearchPatientInputProps {
   onNameClear: () => void;
   onAdvanceClear: () => void;
   onDropdownChange: (item: string) => void;
+  /** Phone search: show the number pad on touch screens. */
+  numericInput?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ const SearchPatientInput = ({
   onNameClear,
   onAdvanceClear,
   onDropdownChange,
+  numericInput = false,
 }: SearchPatientInputProps) => {
   const { t } = useTranslation();
   const nameOrId = t('PATIENT_SEARCH_BY_NAME_OR_ID', {
@@ -99,7 +102,8 @@ const SearchPatientInput = ({
               value={searchInput}
               onChange={(e) => onNameChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.code === 'Enter') onNameSearch();
+                // key, not code: the number pad's Enter has code NumpadEnter.
+                if (e.key === 'Enter') onNameSearch();
               }}
               onClear={onNameClear}
             />
@@ -115,10 +119,10 @@ const SearchPatientInput = ({
               value={advanceSearchInput}
               onChange={(e) => onAdvanceChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.code === 'Enter') onAdvanceSearch();
+                if (e.key === 'Enter') onAdvanceSearch();
               }}
               onClear={onAdvanceClear}
-              inputMode="numeric"
+              inputMode={numericInput ? 'numeric' : undefined}
             />
           )}
           {!byName && validationError && (

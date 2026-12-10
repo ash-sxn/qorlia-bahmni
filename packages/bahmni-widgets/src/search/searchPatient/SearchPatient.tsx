@@ -282,6 +282,7 @@ const SearchPatient = ({ extensionParams }: SearchWidgetProps) => {
         onNameClear={handleNameClear}
         onAdvanceClear={handleAdvanceClear}
         onDropdownChange={handleDropdownChange}
+        numericInput={isPhoneSearch()}
       />
       {searchTerm && (
         <PatientSearchResults

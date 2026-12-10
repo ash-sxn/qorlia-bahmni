@@ -274,14 +274,6 @@ export function parseQueryParams(
 }
 
 /**
- * Formats a URL by replacing template placeholders with actual values
- * Template placeholders are in the format {{key}}
- * @param url - The URL template string containing placeholders
- * @param options - Object containing key-value pairs for placeholder replacement
- * @param useQueryParams - Whether to fallback to query parameters if a value is not found in options
- * @returns The formatted URL with all placeholders replaced
- */
-/**
  * Whether an address is safe to send the browser to: a path, a hash route or
  * http(s). Anything else (javascript:, data:, vbscript:, protocol-relative //host)
  * is refused, because these addresses are built from configuration and page data.
@@ -289,16 +281,37 @@ export function parseQueryParams(
 export function isSafeNavigationUrl(url: string): boolean {
   const value = url.trim();
   if (!value) return false;
+  // Browsers drop tabs and newlines inside an address and read \ as /, so
+  // /\t/host and /\host both lead to //host. Refuse them outright.
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (code < 0x20 || code === 0x7f || char === '\\') return false;
+  }
   if (value.startsWith('#')) return true;
-  if (value.startsWith('/')) return !value.startsWith('//');
+  if (value.startsWith('//')) return false;
+  const origin = globalThis.location?.origin;
   try {
-    const { protocol } = new URL(value, globalThis.location?.origin);
-    return protocol === 'http:' || protocol === 'https:';
+    const resolved = new URL(value, origin);
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
+      return false;
+    }
+    // A path must stay on this site; only a full http(s) address may leave it.
+    const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(value);
+    return hasScheme || !origin || resolved.origin === origin;
   } catch {
-    return false;
+    // Nothing to resolve against (no page origin): a plain path is still safe.
+    return value.startsWith('/');
   }
 }
 
+/**
+ * Formats a URL by replacing template placeholders with actual values
+ * Template placeholders are in the format {{key}}
+ * @param url - The URL template string containing placeholders
+ * @param options - Object containing key-value pairs for placeholder replacement
+ * @param useQueryParams - Whether to fallback to query parameters if a value is not found in options
+ * @returns The formatted URL with all placeholders replaced
+ */
 export function formatUrl(
   url: string,
   options: Record<string, string>,

@@ -5,7 +5,7 @@ import {
   useShellNavigation,
 } from '@bahmni/widgets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { TodayPage } from '../TodayPage';
@@ -19,7 +19,11 @@ jest.mock('@bahmni/services', () => ({
 jest.mock('@bahmni/widgets', () => ({
   PATIENTS_ID: 'qorlia.patient-record',
   landingFor: (privileges: string[]) =>
-    privileges.includes('app:registration') ? 'frontdesk' : 'today',
+    privileges.includes('app:clinical:consultationTab')
+      ? 'today'
+      : privileges.includes('app:registration')
+        ? 'frontdesk'
+        : 'today',
   useActivePractitioner: jest.fn(),
   useHasPrivilege: jest.fn(),
   useShellNavigation: jest.fn(),
@@ -64,7 +68,7 @@ describe('TodayPage', () => {
       user: { username: 'dr_neha' },
     });
     (useShellNavigation as jest.Mock).mockReturnValue({
-      privilegeNames: ['app:clinical'],
+      privilegeNames: ['app:clinical', 'app:clinical:consultationTab'],
       items: [
         {
           id: 'bahmni.registration.new',
@@ -163,6 +167,35 @@ describe('TodayPage', () => {
       '/bahmni-v2/home/records',
     );
     expect(mockQueue).not.toHaveBeenCalled();
+  });
+
+  it('keeps a receptionist who can open charts on the front desk, not the doctor queue', async () => {
+    const privilegeNames = [
+      'app:clinical',
+      'app:registration',
+      'app:appointments',
+    ];
+    (useHasPrivilege as jest.Mock).mockImplementation((name: string) =>
+      privilegeNames.includes(name),
+    );
+    (useShellNavigation as jest.Mock).mockReturnValue({
+      privilegeNames,
+      items: [],
+    });
+    (getAppointmentsForDate as jest.Mock).mockResolvedValue([]);
+    renderPage();
+
+    expect(useHasPrivilege).toHaveBeenCalledWith(
+      'app:clinical:consultationTab',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Start consultation' }),
+    ).not.toBeInTheDocument();
+    // Appointments are only read by the front desk.
+    await waitFor(() => expect(getAppointmentsForDate).toHaveBeenCalled());
+    expect(
+      screen.queryByRole('link', { name: 'Start' }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the front desk for reception, with today's appointments", async () => {

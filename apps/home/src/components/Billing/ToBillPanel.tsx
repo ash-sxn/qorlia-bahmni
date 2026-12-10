@@ -14,13 +14,22 @@ import cashier from './CashierPanel.module.scss';
 // Native queries return one extra row so the panel knows more exist.
 const PAGE_SIZE = 25;
 
-const formatDate = (value: string | false) =>
-  value
-    ? new Intl.DateTimeFormat('en-IN', {
-        dateStyle: 'medium',
-        timeZone: 'UTC',
-      }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`))
-    : 'No date';
+/**
+ * Odoo sends datetimes (order dates) in UTC as "YYYY-MM-DD HH:MM:SS", shown here
+ * on the local day, and plain dates (bill dates) as "YYYY-MM-DD", shown as is.
+ */
+export const formatDate = (value: string | false) => {
+  if (!value) return 'No date';
+  const hasTime = value.length > 10;
+  const date = new Date(
+    hasTime ? `${value.replace(' ', 'T')}Z` : `${value}T00:00:00Z`,
+  );
+  if (Number.isNaN(date.getTime())) return 'No date';
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeZone: hasTime ? undefined : 'UTC',
+  }).format(date);
+};
 
 type Row = {
   key: string;

@@ -440,6 +440,37 @@ describe('SearchPatient', () => {
     },
   );
 
+  it('searches by name when Enter is pressed on the number pad', async () => {
+    renderSearchPatient();
+    const input = await screen.findByTestId('search-patient-searchbar');
+    (searchPatientByNameOrId as jest.Mock).mockResolvedValue({
+      pageOfResults: [],
+      totalCount: 0,
+    });
+    fireEvent.input(input, { target: { value: 'Sunita' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'NumpadEnter' });
+
+    await waitFor(() => expect(searchPatientByNameOrId).toHaveBeenCalled());
+  });
+
+  it('asks for the number pad only when searching by phone', async () => {
+    renderSearchPatient();
+    expect(
+      await screen.findByTestId('search-patient-searchbar'),
+    ).not.toHaveAttribute('inputmode');
+
+    await chooseSearchBy('REGISTRATION_PATIENT_SEARCH_DROPDOWN_PHONE_NUMBER');
+    expect(await screen.findByTestId('advance-search-input')).toHaveAttribute(
+      'inputmode',
+      'numeric',
+    );
+
+    await chooseSearchBy('REGISTRATION_PATIENT_SEARCH_DROPDOWN_EMAIL');
+    expect(
+      await screen.findByTestId('advance-search-input'),
+    ).not.toHaveAttribute('inputmode');
+  });
+
   it('should render phone validation error message when invalid characters are entered', async () => {
     renderSearchPatient();
     await chooseSearchBy('REGISTRATION_PATIENT_SEARCH_DROPDOWN_PHONE_NUMBER');

@@ -21,6 +21,8 @@ const visit = (overrides: Record<string, unknown>) => ({
 });
 
 describe('getTodayQueue', () => {
+  beforeEach(() => jest.clearAllMocks());
+
   it("reads today's outpatient visits, oldest first, and leaves out admissions", async () => {
     (get as jest.Mock).mockResolvedValue({
       results: [
@@ -36,9 +38,12 @@ describe('getTodayQueue', () => {
 
     const queue = await getTodayQueue(new Date(2026, 10, 18, 12));
 
-    expect((get as jest.Mock).mock.calls[0][0]).toContain(
-      'fromStartDate=2026-11-18T00%3A00%3A00',
+    const url = (get as jest.Mock).mock.calls[0][0] as string;
+    // Local midnight with its UTC offset, whatever zone the test runs in.
+    expect(url).toMatch(
+      /fromStartDate=2026-11-18T00%3A00%3A00\.000(%2B|-)\d{4}(&|$)/,
     );
+    expect(url).toContain('limit=100');
     expect(queue.map(({ visitUuid }) => visitUuid)).toEqual(['early', 'late']);
     expect(queue[1]).toMatchObject({
       name: 'Sunita Verma',
@@ -46,6 +51,25 @@ describe('getTodayQueue', () => {
       age: 52,
     });
     expect(queue.map(isWaiting)).toEqual([false, true]);
+  });
+
+  it('reads every page when the day has more visits than one page holds', async () => {
+    (get as jest.Mock)
+      .mockResolvedValueOnce({
+        results: [visit({ uuid: 'first' })],
+        links: [{ rel: 'next', uri: 'next-page' }],
+      })
+      .mockResolvedValueOnce({ results: [visit({ uuid: 'second' })] });
+
+    const queue = await getTodayQueue(new Date(2026, 10, 18, 12));
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect((get as jest.Mock).mock.calls[0][0]).toContain('startIndex=0');
+    expect((get as jest.Mock).mock.calls[1][0]).toContain('startIndex=1');
+    expect(queue.map(({ visitUuid }) => visitUuid).sort()).toEqual([
+      'first',
+      'second',
+    ]);
   });
 
   it('does not count a closed visit as waiting', () => {

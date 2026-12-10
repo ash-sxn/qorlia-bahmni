@@ -6,15 +6,12 @@ import { mockLocation, mockLocations } from './__mocks__/LocationSelectorMocks';
 
 expect.extend(toHaveNoViolations);
 
+// As in Appointments or Registration, whose translations have no HOME_* keys:
+// only the English default given with each key can show.
 jest.mock('@bahmni/services', () => ({
   useTranslation: () => ({
-    t: (key: string) => {
-      const translations: Record<string, string> = {
-        HOME_LOADING: 'Loading',
-        HOME_NO_LOCATION_SELECTED: 'No location selected',
-      };
-      return translations[key] ?? key;
-    },
+    t: (key: string, options?: { defaultValue?: string }) =>
+      options?.defaultValue ?? key,
   }),
 }));
 

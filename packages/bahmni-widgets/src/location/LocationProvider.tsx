@@ -16,6 +16,16 @@ interface LocationProviderProps {
   children: React.ReactNode;
 }
 
+// Shown in every app, so English stands in where an app has no HOME_* keys.
+const syncFailedMessage = (): [string, string] => [
+  i18next.t('HOME_ERROR_LOCATION_SYNC_FAILED_TITLE', {
+    defaultValue: 'Location Sync Warning',
+  }),
+  i18next.t('HOME_ERROR_LOCATION_SYNC_FAILED', {
+    defaultValue: 'Location change saved locally but failed to sync to server.',
+  }),
+];
+
 export const LocationProvider: React.FC<LocationProviderProps> = ({
   children,
 }) => {
@@ -68,20 +78,14 @@ export const LocationProvider: React.FC<LocationProviderProps> = ({
           updateSessionLocation(newLocation.uuid).catch((err) => {
             // eslint-disable-next-line no-console
             console.warn('Failed to update session location:', err);
-            notificationService.showWarning(
-              i18next.t('HOME_ERROR_LOCATION_SYNC_FAILED_TITLE'),
-              i18next.t('HOME_ERROR_LOCATION_SYNC_FAILED'),
-            );
+            notificationService.showWarning(...syncFailedMessage());
           });
 
           if (userUuid) {
             saveUserLocation(userUuid, newLocation).catch((err) => {
               // eslint-disable-next-line no-console
               console.warn('Failed to save location to server:', err);
-              notificationService.showWarning(
-                i18next.t('HOME_ERROR_LOCATION_SYNC_FAILED_TITLE'),
-                i18next.t('HOME_ERROR_LOCATION_SYNC_FAILED'),
-              );
+              notificationService.showWarning(...syncFailedMessage());
             });
           }
         }

@@ -7,7 +7,7 @@ import {
   getInvoices,
   Invoice,
 } from '../billingService';
-import { ToBillPanel } from '../ToBillPanel';
+import { formatDate, ToBillPanel } from '../ToBillPanel';
 
 jest.mock('../billingService', () => ({
   ...jest.requireActual('../billingService'),
@@ -156,4 +156,18 @@ it('offers reconnect when the Billing session expired', async () => {
     await screen.findByRole('button', { name: 'Reconnect Billing' }),
   );
   expect(reconnect).toHaveBeenCalled();
+});
+
+it('shows an Odoo order time on the local day and a bill date as written', () => {
+  // 20:30 UTC is already the next morning in India; the expected value follows
+  // whatever zone the test runs in.
+  const late = '2026-10-26 20:30:00';
+  expect(formatDate(late)).toBe(
+    new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(
+      new Date('2026-10-26T20:30:00Z'),
+    ),
+  );
+  expect(formatDate('2026-10-26')).toBe('26 Oct 2026');
+  expect(formatDate(false)).toBe('No date');
+  expect(formatDate('not a date')).toBe('No date');
 });
