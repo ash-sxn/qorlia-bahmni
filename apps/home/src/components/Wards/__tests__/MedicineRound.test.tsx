@@ -60,12 +60,22 @@ const medicine = (uuid: string, extra = {}) => ({
   ...extra,
 });
 
-const renderRound = (medicines = [medicine('order-a')]) =>
+const renderRound = (
+  medicines = [medicine('order-a')],
+  props: { bedsLoading?: boolean; bedsFailed?: boolean } = {},
+  client = new QueryClient(),
+) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MedicineRound beds={[bed]} medicines={[medicines]} />
+    <QueryClientProvider client={client}>
+      <MedicineRound beds={[bed]} medicines={[medicines]} {...props} />
     </QueryClientProvider>,
   );
+
+const todayStart = () => {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  return midnight.getTime();
+};
 
 describe('MedicineRound', () => {
   beforeEach(() => {
@@ -283,5 +293,73 @@ describe('MedicineRound', () => {
     expect(again).toBeDisabled();
     await userEvent.click(again);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows loading, not nothing due, while the beds load', () => {
+    renderRound(undefined, { bedsLoading: true });
+    expect(screen.getByText('Loading beds…')).toBeInTheDocument();
+    expect(screen.queryByText(/No doses are due/)).not.toBeInTheDocument();
+  });
+
+  it('shows an error, not nothing due, when the beds fail to load', () => {
+    renderRound(undefined, { bedsFailed: true });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The wards could not be loaded.',
+    );
+    expect(screen.queryByText(/No doses are due/)).not.toBeInTheDocument();
+  });
+
+  it("keeps last night's unrecorded dose after midnight, but not in today's record", async () => {
+    // A time last night that is always within the past 24 hours.
+    const lastNight = (todayStart() + Date.now() - 86_400_000) / 2;
+    (getDoseSlots as jest.Mock).mockResolvedValue([
+      slot('night', 0, 'SCHEDULED', { time: lastNight }),
+      slot('old', 0, 'SCHEDULED', { time: Date.now() - 25 * 3_600_000 }),
+      slot('night-given', 0, 'COMPLETED', { time: lastNight }),
+    ]);
+    renderRound();
+    const rows = await dueRows();
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Medicine night'),
+    ]);
+    const [, from] = (getDoseSlots as jest.Mock).mock.calls[0];
+    expect(from.getTime()).toBe(todayStart() - 86_400_000);
+    const recorded = screen.getByRole('region', { name: 'Recorded today' });
+    expect(within(recorded).queryByText('Medicine night-given')).toBeNull();
+  });
+
+  it('shows a dose of a stopped order as order stopped, not as not given', async () => {
+    (getDoseSlots as jest.Mock).mockResolvedValue([
+      slot('a', 20),
+      slot('s', 10, 'STOPPED', { time: todayStart() + 60_000 }),
+    ]);
+    renderRound();
+    await dueRows();
+    const recorded = screen.getByRole('region', { name: 'Recorded today' });
+    const row = within(recorded).getByRole('listitem');
+    expect(row).toHaveTextContent('Medicine s');
+    expect(within(row).getByText('Order stopped')).toBeInTheDocument();
+    expect(within(recorded).queryByText('Not given')).toBeNull();
+  });
+
+  it("refreshes only the patient's doses and scheduled orders after saving", async () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    renderRound(undefined, {}, client);
+    const row = (await dueRows())[1];
+    await userEvent.click(
+      within(row).getByRole('button', {
+        name: 'Mark Medicine a given for Meera Sharma',
+      }),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Saved: Medicine a given.',
+    );
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual(
+      [
+        ['wards', 'doses', 'p1'],
+        ['wards', 'scheduled-orders', 'p1'],
+      ],
+    );
   });
 });

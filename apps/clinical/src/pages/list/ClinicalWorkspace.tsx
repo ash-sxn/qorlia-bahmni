@@ -28,7 +28,7 @@ const getTodayRange = () => {
   return { startDate: start.toISOString(), endDate: end.toISOString() };
 };
 
-const formatTime = (value: string) =>
+const formatTime = (value: string | number) =>
   new Date(value).toLocaleTimeString(undefined, {
     hour: 'numeric',
     minute: '2-digit',

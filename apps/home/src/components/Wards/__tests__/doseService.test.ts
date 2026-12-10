@@ -86,6 +86,7 @@ describe('doseService', () => {
     expect(doseState({ ...slot, status: 'NOT_DONE' }, at(15))).toBe(
       'not-given',
     );
+    expect(doseState({ ...slot, status: 'STOPPED' }, at(15))).toBe('stopped');
   });
 
   it('records a dose as given, or not given with the reason as a note', async () => {
@@ -161,6 +162,21 @@ describe('doseService', () => {
       orderUuid: 'order-1',
       providerUuid: 'prov-1',
     });
+  });
+
+  it('leaves missed times out when the duration is unknown, rather than doubling tomorrow', () => {
+    const request = buildSchedule(
+      { uuid: 'order-1', durationDays: null },
+      'p1',
+      'prov-1',
+      [8, 14, 20],
+      at(15),
+    );
+    expect(request.firstDaySlotsStartTime).toEqual([seconds(at(20))]);
+    expect(request.dayWiseSlotsStartTime).toEqual(
+      [8, 14, 20].map((h) => seconds(at(h)) + 86_400),
+    );
+    expect(request.remainingDaySlotsStartTime).toEqual([]);
   });
 
   it('reads scheduled orders from the flat slot list the module returns', async () => {

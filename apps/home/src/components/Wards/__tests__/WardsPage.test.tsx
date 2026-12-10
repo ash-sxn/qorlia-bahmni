@@ -14,6 +14,7 @@ import { WardsPage } from '../WardsPage';
 jest.mock('@bahmni/widgets', () => ({
   useHasPrivilege: jest.fn(),
   useShellNavigation: jest.fn(),
+  useActivePractitioner: jest.fn(() => ({ practitioner: undefined })),
 }));
 
 jest.mock('../wardService', () => ({
@@ -183,5 +184,17 @@ describe('WardsPage', () => {
     expect(
       screen.queryByText(/Your account cannot see the wards/),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the bed error on the medicines view, never nothing due', async () => {
+    (getOccupiedBeds as jest.Mock).mockRejectedValue(new Error('down'));
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Medicines due' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The wards could not be loaded.',
+    );
+    expect(screen.queryByText(/No doses are due/)).not.toBeInTheDocument();
   });
 });

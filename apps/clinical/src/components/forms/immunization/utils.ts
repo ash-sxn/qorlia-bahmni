@@ -289,6 +289,16 @@ export function buildBasedOnImmunizationEntry(
   };
 }
 
+/**
+ * The calendar date the user picked, as YYYY-MM-DD. toISOString would turn
+ * local midnight into the previous day in time zones ahead of UTC, such as IST.
+ */
+export function localDateString(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 export function createImmunizationBundleEntries({
   selectedImmunizations,
   encounterSubject,
@@ -309,7 +319,7 @@ export function createImmunizationBundleEntries({
           route: entry.route ? { coding: [{ code: entry.route }] } : undefined,
           site: entry.site ? { coding: [{ code: entry.site }] } : undefined,
           expirationDate: entry.expiryDate
-            ? entry.expiryDate.toISOString().split('T')[0]
+            ? localDateString(entry.expiryDate)
             : undefined,
           manufacturer: entry.manufacturer
             ? { display: entry.manufacturer }

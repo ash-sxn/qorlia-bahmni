@@ -11,7 +11,13 @@ const IPD = `${OPENMRS_REST_V1}/ipd`;
 const HOUR = 3_600;
 const DAY = 86_400;
 
-export type DoseState = 'due' | 'overdue' | 'later' | 'given' | 'not-given';
+export type DoseState =
+  | 'due'
+  | 'overdue'
+  | 'later'
+  | 'given'
+  | 'not-given'
+  | 'stopped';
 
 /** One timed dose of one order. */
 export interface DoseSlot {
@@ -98,8 +104,9 @@ export const doseState = (
   now: Date = new Date(),
 ): DoseState => {
   if (slot.status === 'COMPLETED') return 'given';
-  if (slot.status === 'NOT_DONE' || slot.status === 'STOPPED')
-    return 'not-given';
+  if (slot.status === 'NOT_DONE') return 'not-given';
+  // The order was stopped, so nobody chose not to give this dose.
+  if (slot.status === 'STOPPED') return 'stopped';
   const minutes = (slot.time - now.getTime()) / 60_000;
   if (minutes < -60) return 'overdue';
   if (minutes <= 60) return 'due';
@@ -217,7 +224,8 @@ export interface ScheduleRequest {
  * Builds the schedule the way Bahmni's own drug chart does: when some of today's
  * times have passed, the rest of today goes in firstDay, the daily pattern starts
  * tomorrow, and the missed ones are made up on the final day. Otherwise the daily
- * pattern starts today.
+ * pattern starts today. When the order's duration is unknown, the missed times
+ * are left out rather than placed on a guessed last day.
  */
 export const buildSchedule = (
   medicine: Pick<CurrentMedicine, 'uuid' | 'durationDays'>,
@@ -234,7 +242,7 @@ export const buildSchedule = (
     .sort((a, b) => a - b)
     .map((h) => todayStart + h * HOUR);
   const missed = today.filter((time) => time <= nowSeconds);
-  const days = medicine.durationDays ?? 1;
+  const days = medicine.durationDays;
   const partial = missed.length > 0;
   return {
     patientUuid,
@@ -244,9 +252,8 @@ export const buildSchedule = (
     medicationFrequency: 'FIXED_SCHEDULE_FREQUENCY',
     firstDaySlotsStartTime: partial ? today.filter((t) => t > nowSeconds) : [],
     dayWiseSlotsStartTime: partial ? today.map((t) => t + DAY) : today,
-    remainingDaySlotsStartTime: partial
-      ? missed.map((t) => t + days * DAY)
-      : [],
+    remainingDaySlotsStartTime:
+      partial && days ? missed.map((t) => t + days * DAY) : [],
   };
 };
 

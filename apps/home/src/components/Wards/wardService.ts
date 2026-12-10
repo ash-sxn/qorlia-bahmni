@@ -157,7 +157,7 @@ export interface CurrentMedicine {
   /** INPATIENT orders are given on the ward; OUTPATIENT ones go home with the patient. */
   careSetting: string;
   asNeeded: boolean;
-  /** Days the order runs for, when its duration is in days or weeks. */
+  /** Days the order runs for, or null when the duration or its unit is unknown. */
   durationDays: number | null;
 }
 
@@ -167,8 +167,9 @@ interface BahmniDrugOrder {
     careSetting?: string;
     duration?: number | null;
     durationUnits?: string | null;
-    dateStopped: number | null;
-    autoExpireDate: number | null;
+    // Epoch milliseconds on most servers, date text on some.
+    dateStopped: number | string | null;
+    autoExpireDate: number | string | null;
     drug?: { name?: string };
     drugNonCoded?: string | null;
     concept?: { name?: string };
@@ -183,15 +184,45 @@ interface BahmniDrugOrder {
   };
 }
 
-const durationInDays = (
+/** Bahmni names units "Day(s)", "Week(s)" and "Month(s)"; older data uses "days". */
+export const durationInDays = (
   duration?: number | null,
   units?: string | null,
 ): number | null => {
   if (!duration) return null;
-  if (/^days?$/i.test(units ?? '')) return duration;
-  if (/^weeks?$/i.test(units ?? '')) return duration * 7;
+  const unit = (units ?? '').trim();
+  if (/^day/i.test(unit)) return duration;
+  if (/^week/i.test(unit)) return duration * 7;
+  if (/^month/i.test(unit)) return duration * 30;
   return null;
 };
+
+/**
+ * Bahmni keeps variable dosing (dose left empty) in the administration
+ * instructions, e.g. {"morningDose":1,"afternoonDose":0,"eveningDose":1},
+ * which reads as "1-0-1". Empty when the order has no such dosing.
+ */
+export const variableDose = (administrationInstructions?: string | null) => {
+  if (!administrationInstructions?.trim().startsWith('{')) return '';
+  try {
+    const parsed = JSON.parse(administrationInstructions) as Record<
+      string,
+      unknown
+    >;
+    const parts = [
+      parsed.morningDose,
+      parsed.afternoonDose,
+      parsed.eveningDose,
+    ];
+    if (parts.every((part) => part === undefined || part === null)) return '';
+    return parts.map((part) => (typeof part === 'number' ? part : 0)).join('-');
+  } catch {
+    return '';
+  }
+};
+
+const isPast = (date: number | string | null, now: Date) =>
+  date !== null && date !== '' && new Date(date).getTime() <= now.getTime();
 
 /** Orders that are neither stopped nor past their end date. */
 export const currentMedicines = (
@@ -200,13 +231,10 @@ export const currentMedicines = (
 ): CurrentMedicine[] =>
   orders
     .map(({ drugOrder }) => drugOrder)
-    .filter(
-      (order) =>
-        !order.dateStopped &&
-        (!order.autoExpireDate || order.autoExpireDate > now.getTime()),
-    )
+    .filter((order) => !order.dateStopped && !isPast(order.autoExpireDate, now))
     .map((order) => {
       const dosing = order.dosingInstructions ?? {};
+      const pattern = variableDose(dosing.administrationInstructions);
       return {
         uuid: order.uuid,
         name:
@@ -214,7 +242,7 @@ export const currentMedicines = (
         dose:
           dosing.dose !== null && dosing.dose !== undefined
             ? `${dosing.dose} ${dosing.doseUnits ?? ''}`.trim()
-            : '',
+            : pattern && `${pattern} ${dosing.doseUnits ?? ''}`.trim(),
         frequency: dosing.frequency ?? '',
         route: dosing.route ?? '',
         careSetting: order.careSetting ?? '',
