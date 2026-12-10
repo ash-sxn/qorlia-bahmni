@@ -8,6 +8,7 @@ import {
 import {
   buildBasedOnImmunizationEntry,
   createImmunizationBundleEntries,
+  localDateString,
   findAttr,
   formatBatchItemDisplay,
   getAllValueSetComboBoxItems,
@@ -548,6 +549,16 @@ describe('getComboBoxItems', () => {
   );
 });
 
+describe('localDateString', () => {
+  it('keeps the calendar date the user picked at any time of that day', () => {
+    // Local midnight and the last minute of the day give the same date in every
+    // time zone, so this holds whatever zone the tests run in.
+    expect(localDateString(new Date(2026, 11, 31))).toBe('2026-12-31');
+    expect(localDateString(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+    expect(localDateString(new Date(2027, 0, 5, 12))).toBe('2027-01-05');
+  });
+});
+
 describe('createImmunizationBundleEntries', () => {
   it('returns empty array when selectedImmunizations is empty', () => {
     expect(createImmunizationBundleEntries(BASE_BUNDLE_PARAMS)).toEqual([]);
@@ -605,6 +616,21 @@ describe('createImmunizationBundleEntries', () => {
     expect(resource.extension).toBeUndefined();
     expect(resource.note).toBeUndefined();
     expect(resource.protocolApplied).toBeUndefined();
+  });
+
+  it('sends the expiry date the user picked, not the day before', () => {
+    const result = createImmunizationBundleEntries({
+      ...BASE_BUNDLE_PARAMS,
+      selectedImmunizations: [
+        {
+          ...mockImmunizationEntryComplete,
+          // What the date picker gives: midnight in the user's time zone.
+          expiryDate: new Date(2026, 5, 1),
+        },
+      ],
+    });
+    const resource = result[0].resource as Immunization;
+    expect(resource.expirationDate).toBe('2026-06-01');
   });
 
   it('includes all optional fields when set on a complete entry', () => {
