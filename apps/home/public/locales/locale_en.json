@@ -704,6 +704,7 @@
   "FRONTDESK_ERROR": "Today's appointments could not be loaded. Reload the page to try again.",
   "FRONTDESK_NONE_BOOKED": "No appointments are booked for today.",
   "FRONTDESK_NO_APPOINTMENTS_ACCESS": "Your account cannot see appointments.",
+  "FRONTDESK_COLUMN_TIME": "Time",
   "FRONTDESK_COLUMN_SERVICE": "Service and doctor",
   "FRONTDESK_STATUS_SCHEDULED": "Expected",
   "FRONTDESK_STATUS_CHECKED_IN": "Arrived",

@@ -163,3 +163,21 @@ it('requests provider acceptance when the service starts as Requested', async ()
     ),
   );
 });
+
+it('books a video consultation when chosen', async () => {
+  (getAppointmentBookingConflicts as jest.Mock).mockResolvedValue({
+    PATIENT_DOUBLE_BOOKING: [],
+  });
+  (bookAppointment as jest.Mock).mockResolvedValue({ uuid: 'appointment-1' });
+  fillBooking();
+  expect(screen.getByRole('radio', { name: 'In person' })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: 'Video consultation' }));
+  expect(screen.getByText(/makes the video link when you book/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+
+  await waitFor(() =>
+    expect(bookAppointment).toHaveBeenCalledWith(
+      expect.objectContaining({ appointmentKind: 'Virtual' }),
+    ),
+  );
+});

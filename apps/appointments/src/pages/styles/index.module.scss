@@ -130,6 +130,37 @@
 .bookingForm .fullWidth {
   grid-column: 1 / -1;
 }
+.bookingForm .kindChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kindChoice legend {
+  width: 100%;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bookingForm .kindChoice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+.bookingForm .kindChoice input {
+  width: 18px;
+  min-height: 18px;
+  margin: 0;
+}
+.kindHint {
+  width: 100%;
+  margin: 0;
+  color: var(--muted, #525a55);
+  font-size: 14px;
+}
 .selectedPatient {
   display: flex;
   align-items: center;
@@ -517,4 +548,19 @@
   .tableScroll td {
     padding: 12px;
   }
+}
+
+.videoCell {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 6px;
+}
+.videoTag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6f2ff;
+  color: #0b4f8a;
+  font-size: 12px;
+  font-weight: 700;
 }

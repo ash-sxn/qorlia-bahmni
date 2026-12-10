@@ -21,6 +21,9 @@ export {
   deleteAppointmentService,
   getAppointmentUnavailabilities,
   createAppointmentUnavailability,
+  videoCallLink,
+  safeWebLink,
+  startAdhocVideoCall,
 } from './appointmentService';
 export {
   type AppointmentPage,
@@ -36,6 +39,7 @@ export {
   type AppointmentUnavailability,
   type CheckInAppointmentResponse,
   type CreateUnavailabilityRequest,
+  type AdhocTeleconsultation,
 } from './models';
 export {
   APPOINTMENT_STATUSES,

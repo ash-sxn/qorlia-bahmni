@@ -42,6 +42,7 @@ export const BookingForm = ({
   const [date, setDate] = useState(selectedDay);
   const [startTime, setStartTime] = useState('09:00');
   const [comments, setComments] = useState('');
+  const [kind, setKind] = useState<'Scheduled' | 'Virtual'>('Scheduled');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const patients = useQuery({
@@ -95,7 +96,7 @@ export const BookingForm = ({
       locationUuid,
       startDateTime: start.toISOString(),
       endDateTime: new Date(start.getTime() + duration * 60_000).toISOString(),
-      appointmentKind: 'Scheduled',
+      appointmentKind: kind,
       status: needsProviderAcceptance ? 'Requested' : 'Scheduled',
       providers: providerUuid
         ? [
@@ -304,6 +305,34 @@ export const BookingForm = ({
             onChange={(event) => setStartTime(event.target.value)}
           />
         </label>
+        <fieldset className={`${styles.fullWidth} ${styles.kindChoice}`}>
+          <legend>{t('APPOINTMENTS_VISIT_TYPE')}</legend>
+          <label>
+            <input
+              type="radio"
+              name="booking-kind"
+              value="Scheduled"
+              checked={kind === 'Scheduled'}
+              onChange={() => setKind('Scheduled')}
+            />
+            {t('APPOINTMENTS_IN_PERSON')}
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="booking-kind"
+              value="Virtual"
+              checked={kind === 'Virtual'}
+              onChange={() => setKind('Virtual')}
+            />
+            {t('APPOINTMENTS_VIDEO_CONSULTATION')}
+          </label>
+          {kind === 'Virtual' && (
+            <p className={styles.kindHint}>
+              {t('APPOINTMENTS_VIDEO_CONSULTATION_HINT')}
+            </p>
+          )}
+        </fieldset>
         <label className={styles.fullWidth}>
           {t('APPOINTMENTS_NOTES')}
           <textarea

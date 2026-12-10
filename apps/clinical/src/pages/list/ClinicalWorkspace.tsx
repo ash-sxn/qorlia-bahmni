@@ -6,7 +6,9 @@ import {
   searchAppointmentsByAttribute,
   searchPatientByNameOrId,
   useTranslation,
+  videoCallLink,
 } from '@bahmni/services';
+import { VideoCallActions } from '@bahmni/widgets';
 import {
   ArrowRight,
   Calendar,
@@ -215,6 +217,13 @@ const ClinicalWorkspace = ({
                             {t('CLINICAL_WORKSPACE_OPEN_RECORD')}
                             <ArrowRight size={16} />
                           </Link>
+                          {appointment.appointmentKind === 'Virtual' && (
+                            <VideoCallActions
+                              link={videoCallLink(appointment)}
+                              patientName={appointment.patient.name}
+                              joinOnly
+                            />
+                          )}
                         </td>
                       </tr>
                     ))}

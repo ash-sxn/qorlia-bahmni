@@ -162,5 +162,11 @@
   "USER_GLOBAL_ACTION_LOADING": "Cargando menú de usuario",
   "USER_GLOBAL_ACTION_MENU": "Acciones de usuario",
   "USER_LOGOUT_GLOBAL_ACTION": "Cerrar sesión",
-  "APPOINTMENTS_DAY_LIST": "Lista del día"
+  "APPOINTMENTS_DAY_LIST": "Lista del día",
+  "APPOINTMENTS_VISIT_TYPE": "¿Cómo se atenderá al paciente?",
+  "APPOINTMENTS_IN_PERSON": "En persona",
+  "APPOINTMENTS_VIDEO_CONSULTATION": "Consulta por video",
+  "APPOINTMENTS_VIDEO_CONSULTATION_HINT": "Bahmni crea el enlace de video al reservar. Compártalo con el paciente desde la cita.",
+  "APPOINTMENTS_VIDEO_TAG": "Video",
+  "APPOINTMENTS_VIDEO_LINK": "Enlace de video"
 }

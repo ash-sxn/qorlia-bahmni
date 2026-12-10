@@ -2,6 +2,7 @@ import type { Appointment as FhirAppointment, Bundle } from 'fhir/r4';
 import { del, get, post } from '../api';
 import type { Appointment as LegacyAppointment } from '../patientService/models';
 import {
+  ADHOC_TELECONSULTATION_URL,
   ALL_APPOINTMENT_SERVICES_URL,
   APPOINTMENT_SERVICE_URL,
   APPOINTMENT_SERVICE_TYPE_FUTURE_URL,
@@ -32,6 +33,7 @@ import {
   AppointmentUnavailability,
   CheckInAppointmentResponse,
   CreateUnavailabilityRequest,
+  AdhocTeleconsultation,
 } from './models';
 
 /**
@@ -86,6 +88,49 @@ export const bookAppointment = (
   request: AppointmentBookingRequest,
 ): Promise<LegacyAppointment> =>
   post<LegacyAppointment>(APPOINTMENT_SAVE_URL, request);
+
+/**
+ * The video-call link for a Virtual appointment, or null when there is none or it
+ * is not a web address. Only http(s) links are returned, so a stored value can
+ * never run script when opened.
+ */
+export const videoCallLink = (
+  appointment: Pick<LegacyAppointment, 'appointmentKind'> & {
+    teleconsultationLink?: string | null;
+  },
+): string | null => {
+  if (appointment.appointmentKind !== 'Virtual') return null;
+  return safeWebLink(appointment.teleconsultationLink);
+};
+
+/** The link as a web address, or null when it is anything else. */
+export const safeWebLink = (link: string | null | undefined): string | null => {
+  if (!link) return null;
+  try {
+    const url = new URL(link);
+    return url.protocol === 'https:' || url.protocol === 'http:'
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Asks Bahmni for a video-call link to see a patient now, without an appointment.
+ * Bahmni builds it from its video-server setting. It may also try to notify the
+ * patient by email or SMS when those are switched on; both are off on our servers.
+ */
+export const startAdhocVideoCall = (
+  patientUuid: string,
+  providerUuid: string,
+): Promise<AdhocTeleconsultation> =>
+  get<AdhocTeleconsultation>(
+    `${ADHOC_TELECONSULTATION_URL}?${new URLSearchParams({
+      patientUuid,
+      provider: providerUuid,
+    })}`,
+  );
 
 export const getLegacyAppointment = (
   uuid: string,
